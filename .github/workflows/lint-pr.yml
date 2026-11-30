@@ -14,7 +14,7 @@ concurrency:
 jobs:
   title:
     name: Validate PR title
-    runs-on: ubuntu-latest
+    runs-on: fluence-2-eco
     steps:
       - uses: amannn/action-semantic-pull-request@v6
         env:

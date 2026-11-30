@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   release-please:
-    runs-on: ubuntu-latest
+    runs-on: fluence-2-eco
 
     steps:
       - name: Run release-please

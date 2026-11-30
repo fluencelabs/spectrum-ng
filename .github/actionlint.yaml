@@ -1,0 +1,10 @@
+self-hosted-runner:
+  labels:
+    - fluence-2
+    - fluence-2-eco
+    - fluence-4
+    - fluence-4-eco
+    - fluence-8
+    - fluence-8-eco
+    - fluence-16
+    - fluence-16-eco
