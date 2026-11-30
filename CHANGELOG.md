@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.44](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.43...v0.3.44) (2026-11-30)
+
+
+### Bug Fixes
+
+* Update alpine/k8s Docker tag to v1.37.3 ([#507](https://github.com/fluencelabs/spectrum-ng/issues/507)) ([8d61ea1](https://github.com/fluencelabs/spectrum-ng/commit/8d61ea1028804413f85b02b4798add46b6a1d5b8))
+* Update docker.io/library/debian Docker tag to v13.8 ([#502](https://github.com/fluencelabs/spectrum-ng/issues/502)) ([5d311d3](https://github.com/fluencelabs/spectrum-ng/commit/5d311d3e385def80edde4f9e4f8ef6a3b51f07f0))
+* Update gcr.io/distroless/static:nonroot Docker digest to 8ce6dd8 ([#492](https://github.com/fluencelabs/spectrum-ng/issues/492)) ([6746008](https://github.com/fluencelabs/spectrum-ng/commit/674600834567572cde3ad86dd3d787959afd461d))
+* Update ghcr.io/controlplaneio-fluxcd/charts/flux-operator Docker tag to v0.64.0 ([#505](https://github.com/fluencelabs/spectrum-ng/issues/505)) ([c3f358b](https://github.com/fluencelabs/spectrum-ng/commit/c3f358b8017db1806e135ac7dd0210f3978d0052))
+* Update Helm release external-dns to v1.24.0 ([#496](https://github.com/fluencelabs/spectrum-ng/issues/496)) ([bf608ef](https://github.com/fluencelabs/spectrum-ng/commit/bf608efac846b8f2ccfe6daa9e727e7524bd0a3c))
+* Update Helm release kube-ovn-v2 to v1.16.21 ([#494](https://github.com/fluencelabs/spectrum-ng/issues/494)) ([44f97bd](https://github.com/fluencelabs/spectrum-ng/commit/44f97bd8293d59ed044d3b8c1aa2374ec4fb0801))
+* Update Helm release snapshot-controller to v5.4.1 ([#501](https://github.com/fluencelabs/spectrum-ng/issues/501)) ([91e8589](https://github.com/fluencelabs/spectrum-ng/commit/91e8589a92bc96bfb474f0c08d0be81120c20326))
+* Update Helm release tetragon to v1.8.0 ([#503](https://github.com/fluencelabs/spectrum-ng/issues/503)) ([d59ec37](https://github.com/fluencelabs/spectrum-ng/commit/d59ec37af06f630843eeb186e15559c9caa599ef))
+* Update victoria-metrics-operator Docker tag to v0.68.2 ([#495](https://github.com/fluencelabs/spectrum-ng/issues/495)) ([d1e671a](https://github.com/fluencelabs/spectrum-ng/commit/d1e671a204a3fa35302851494c5c388c89548cbc))
+
 ## [0.3.43](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.42...v0.3.43) (2026-11-22)
 
 
