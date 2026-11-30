@@ -30,7 +30,7 @@ jobs:
     # The validator of the Renovate release that reads the config: the
     # tj-actions wrapper ran a years-old Renovate that rejected current options.
     container:
-      image: ghcr.io/renovatebot/renovate:44
+      image: ghcr.io/renovatebot/renovate:45
       options: --user root
     steps:
       - name: Checkout
