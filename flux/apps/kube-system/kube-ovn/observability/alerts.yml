@@ -148,7 +148,7 @@ spec:
           component: ovs
         annotations:
           summary: "OVS is down on node"
-          description: "OVS is down on node {{ $labels.node_name }}"
+          description: "OVS is down on node {{ $labels.nodeName }}"
 
       - alert: OVNControllerDown
         expr: pinger_ovn_controller_down == 1
@@ -159,7 +159,7 @@ spec:
           component: ovn-controller
         annotations:
           summary: "OVN controller is down"
-          description: "OVN controller is down on node {{ $labels.node_name }}"
+          description: "OVN controller is down on node {{ $labels.nodeName }}"
 
       - alert: KubeOvnControllerUnavailable
         expr: kube_deployment_status_replicas_available{namespace="kube-system", deployment="kube-ovn-controller"} == 0
@@ -262,7 +262,7 @@ spec:
           component: apiserver
         annotations:
           summary: "API server is unhealthy from node"
-          description: "API server is unhealthy from node {{ $labels.node_name }}"
+          description: "API server is unhealthy from node {{ $labels.nodeName }}"
 
       - alert: HighAPIServerLatency
         expr: histogram_quantile(0.99, rate(pinger_apiserver_latency_ms_bucket[5m])) > 1000
@@ -273,7 +273,7 @@ spec:
           component: apiserver
         annotations:
           summary: "High API server latency"
-          description: "P99 API server latency from node {{ $labels.node_name }} is {{ $value }}ms"
+          description: "P99 API server latency from node {{ $labels.nodeName }} is {{ $value }}ms"
 
       - alert: InternalDNSUnhealthy
         expr: pinger_internal_dns_unhealthy == 1
@@ -284,7 +284,7 @@ spec:
           component: dns
         annotations:
           summary: "Internal DNS is unhealthy"
-          description: "Internal DNS is unhealthy from node {{ $labels.node_name }}"
+          description: "Internal DNS is unhealthy from node {{ $labels.nodeName }}"
 
       # - alert: ExternalDNSUnhealthy
       #   expr: pinger_external_dns_unhealthy == 1
@@ -305,7 +305,7 @@ spec:
           component: dns
         annotations:
           summary: "High internal DNS latency"
-          description: "P99 internal DNS latency from node {{ $labels.node_name }} is {{ $value }}ms"
+          description: "P99 internal DNS latency from node {{ $labels.nodeName }} is {{ $value }}ms"
 
       # - alert: HighPodPingLatency
       #   expr: histogram_quantile(0.99, rate(pinger_pod_ping_latency_ms_bucket[5m])) > 100
@@ -346,7 +346,7 @@ spec:
           component: node-network
         annotations:
           summary: "High node ping loss rate"
-          description: "Node ping loss rate on {{ $labels.node_name }} is {{ $value | humanizePercentage }}"
+          description: "Node ping loss rate from {{ $labels.src_node_name }} to {{ $labels.target_node_name }} is {{ $value | humanizePercentage }}"
       #
       # - alert: HighExternalPingLatency
       #   expr: histogram_quantile(0.99, rate(pinger_external_ping_latency_ms_bucket[5m])) > 200
@@ -377,7 +377,7 @@ spec:
           component: ovn
         annotations:
           summary: "Inconsistent port bindings detected"
-          description: "{{ $value }} inconsistent port bindings between OVS and OVN-SB on node {{ $labels.node_name }}"
+          description: "{{ $value }} inconsistent port bindings between OVS and OVN-SB on node {{ $labels.nodeName }}"
 
 
   - name: kube-ovn-datapath
