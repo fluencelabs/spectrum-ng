@@ -6,7 +6,9 @@
 # lb-svc sat in AddressConflict behind a 61-day-old ghost (node #1532).
 #
 # The selection mirrors Kube-OVN's own liveness check (isPodStatusPhaseAlive, 1.16): a pod it already
-# frees is left alone. Job pods are skipped regardless, their lifetime belongs to the Job's TTL.
+# frees is left alone. Job pods are skipped regardless, their lifetime belongs to the Job's TTL, and so
+# are tenant VM pods (virt-launcher): their restartPolicy Never keeps them out today, this keeps them
+# out should that change.
 # Age counts from when the pod stopped, not from when it was created.
 ---
 apiVersion: v1
@@ -93,6 +95,7 @@ spec:
                         (.status.phase == "Succeeded" and .spec.restartPolicy == "Always")
                         or (.status.phase == "Failed" and .spec.restartPolicy != "Never" and .status.reason != "Evicted"))
                     | select(all(.metadata.ownerReferences[]?; .kind != "Job"))
+                    | select(.metadata.labels["kubevirt.io"] != "virt-launcher")
                     | (([.status.containerStatuses[]?.state.terminated.finishedAt // empty] | max)
                         // ([.status.conditions[]? | select(.type == "Ready") | .lastTransitionTime] | first)
                         // .metadata.creationTimestamp) as $stopped
