@@ -17,10 +17,17 @@ spec:
             summary: "DRBD volume {{ $labels.name }} has lost quorum on {{ $labels.instance }}"
             description: "DRBD device {{ $labels.name }} on {{ $labels.instance }} has had no quorum for more than 5 minutes. I/O on this volume is suspended: pods using it will hang in Terminating or fail to mount."
 
+        # Only an open (Primary) device has a consumer to hang. A golden-image
+        # clone source is Secondary and is frozen briefly for every
+        # LVM_THIN_CLONE snapshot; a queue of clones kept it suspended past
+        # `for` (graph `@cloudless/fluence`, node #6620).
         - alert: DrbdResourceIoSuspended
           expr: |
-            drbd_resource_suspended == 1
-              unless on (name, pod) drbd_device_quorum == 0
+            (
+              drbd_resource_suspended == 1
+                unless on (name, pod) drbd_device_quorum == 0
+            )
+              and on (name, pod) drbd_resource_role{drbd_resource_role="Primary"} == 1
           for: 2m
           labels:
             team: devops
