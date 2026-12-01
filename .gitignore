@@ -12,3 +12,12 @@
 .claude/agents/reviewer.md
 .claude/agents/verifier.md
 .claude/agents/deputy-chief-of-staff.md
+.opencode/agents/reader.md
+.opencode/agents/recaller.md
+.opencode/agents/worker.md
+.opencode/agents/designer.md
+.opencode/agents/weaver.md
+.opencode/agents/ingester.md
+.opencode/agents/reviewer.md
+.opencode/agents/verifier.md
+.opencode/agents/deputy-chief-of-staff.md
