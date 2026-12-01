@@ -36,6 +36,15 @@ spec:
               - --enable-consistency-groups=$(ENABLE_CONSISTENCY_GROUPS)
               - --nfs-reactor-config-map-name=$(NFS_REACTOR_CONFIG_MAP_NAME)
               - --resource-cache-timeout=1s
+          # Clones of a golden image run one at a time on the node holding it,
+          # ~15 s each, while the provisioner sends up to 10 CreateVolume at
+          # once. With the default 1m timeout a backlog longer than a minute
+          # never drains: every request is cancelled, its half-made clone
+          # deleted and retried (graph `@cloudless/fluence`, node #6623).
+          - name: csi-provisioner
+            env:
+              - name: TIMEOUT
+                value: 5m
 
   csiNode:
     enabled: true
