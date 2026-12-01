@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.46](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.45...v0.3.46) (2026-12-01)
+
+
+### Bug Fixes
+
+* **piraeus-operator:** give the CSI provisioner 5m to create a volume ([#519](https://github.com/fluencelabs/spectrum-ng/issues/519)) ([985cb17](https://github.com/fluencelabs/spectrum-ng/commit/985cb17a5e415d9e3686d031df6011a62802bfe2))
+
 ## [0.3.45](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.44...v0.3.45) (2026-12-01)
 
 
