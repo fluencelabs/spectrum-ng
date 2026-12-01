@@ -1,0 +1,111 @@
+# Deletes terminal pods that Kube-OVN still treats as alive, so their IP allocations are freed
+# (graph `@cloudless/fluence`, node #1543). Kube-OVN releases a pod's address only when it considers
+# the pod dead, and it does not consider dead a Deployment's pod that went Failed or Succeeded with a
+# node shutdown (restartPolicy Always); nothing else removes such a pod, so it holds its address
+# forever (node #1544). With a pinned address the live replica then never starts: the public Envoy
+# lb-svc sat in AddressConflict behind a 61-day-old ghost (node #1532).
+#
+# The selection mirrors Kube-OVN's own liveness check (isPodStatusPhaseAlive, 1.16): a pod it already
+# frees is left alone. Job pods are skipped regardless, their lifetime belongs to the Job's TTL.
+# Age counts from when the pod stopped, not from when it was created.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: terminal-pod-reaper
+  namespace: system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: terminal-pod-reaper
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: terminal-pod-reaper
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: terminal-pod-reaper
+subjects:
+  - kind: ServiceAccount
+    name: terminal-pod-reaper
+    namespace: system
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: terminal-pod-reaper
+  namespace: system
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 3600
+      # The schedule is the retry: a failed run is left Failed for KubeJobFailed to see.
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          serviceAccountName: terminal-pod-reaper
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reap
+              image: alpine/k8s:1.37.3
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: HOME
+                  value: /tmp
+                # An hour, not a day: until the ghost goes, a pinned-address workload (the public
+                # ingress) stays down, and the logs of a pod that died with its node are gone anyway.
+                - name: TTL_SECONDS
+                  value: "3600"
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  set -o pipefail
+                  NOW=$(date -u +%s)
+                  kubectl get pods -A -o json > /tmp/pods.json
+                  jq -r --argjson now "$NOW" --argjson ttl "$TTL_SECONDS" '
+                    .items[]
+                    | select(.metadata.deletionTimestamp == null)
+                    | select(.spec.hostNetwork != true)
+                    | select(
+                        (.status.phase == "Succeeded" and .spec.restartPolicy == "Always")
+                        or (.status.phase == "Failed" and .spec.restartPolicy != "Never" and .status.reason != "Evicted"))
+                    | select(all(.metadata.ownerReferences[]?; .kind != "Job"))
+                    | (([.status.containerStatuses[]?.state.terminated.finishedAt // empty] | max)
+                        // ([.status.conditions[]? | select(.type == "Ready") | .lastTransitionTime] | first)
+                        // .metadata.creationTimestamp) as $stopped
+                    | select((try ($stopped | fromdateiso8601) catch $now) <= $now - $ttl)
+                    | "\(.metadata.namespace) \(.metadata.name) \(.status.phase) \($stopped)"
+                  ' /tmp/pods.json > /tmp/ghosts.txt
+                  echo "terminal pods still holding Kube-OVN addresses, stopped over $TTL_SECONDS s ago: $(wc -l < /tmp/ghosts.txt)"
+                  FAILED=0
+                  while read -r NS NAME PHASE STOPPED; do
+                    if kubectl -n "$NS" delete pod "$NAME" --ignore-not-found --wait=false; then
+                      echo "  $NS/$NAME was $PHASE since $STOPPED"
+                    else
+                      FAILED=$((FAILED + 1))
+                    fi
+                  done < /tmp/ghosts.txt
+                  [ "$FAILED" -eq 0 ] || { echo "$FAILED deletions failed"; exit 1; }

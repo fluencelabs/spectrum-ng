@@ -6,3 +6,4 @@ resources:
   - grafana-operator
   - alloy-operator
   - nfd-operator
+  - terminal-pod-reaper
