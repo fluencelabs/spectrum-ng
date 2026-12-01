@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.45](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.44...v0.3.45) (2026-12-01)
+
+
+### Bug Fixes
+
+* **kube-ovn:** name the node in pinger alert descriptions ([#516](https://github.com/fluencelabs/spectrum-ng/issues/516)) ([5e782e0](https://github.com/fluencelabs/spectrum-ng/commit/5e782e03cf8a9b10ddf84996b20a360a6a8360d6))
+* **piraeus-operator:** stop DrbdResourceIoSuspended firing on golden-image clones ([#518](https://github.com/fluencelabs/spectrum-ng/issues/518)) ([72acfe7](https://github.com/fluencelabs/spectrum-ng/commit/72acfe7a323344fee0bd96e04a34227f16d5cb7e))
+* Update ghcr.io/grafana/helm-charts/alloy-operator Docker tag to v0.10.0 ([#511](https://github.com/fluencelabs/spectrum-ng/issues/511)) ([14d27fd](https://github.com/fluencelabs/spectrum-ng/commit/14d27fd43d88031f0373a24604a4e6fd50a1940f))
+* Update ghcr.io/netbirdio/netbird Docker tag to v0.84.0 ([#510](https://github.com/fluencelabs/spectrum-ng/issues/510)) ([814ea33](https://github.com/fluencelabs/spectrum-ng/commit/814ea334216b558c3e8c40cf4d69bd3c4bed84b1))
+* Update ghcr.io/prometheus-community/charts/prometheus-smartctl-exporter Docker tag to v0.19.3 ([#509](https://github.com/fluencelabs/spectrum-ng/issues/509)) ([72e60ed](https://github.com/fluencelabs/spectrum-ng/commit/72e60ed274e64ef0587451f72433a8b67b5e9339))
+* Update quay.io/netobserv/netobserv-ebpf-agent Docker tag to v2.0.3 ([#517](https://github.com/fluencelabs/spectrum-ng/issues/517)) ([11e7486](https://github.com/fluencelabs/spectrum-ng/commit/11e7486200c74bd8b07a27b9566b25b1b2cfeab8))
+* Update victoria-metrics-operator Docker tag to v0.69.0 ([#512](https://github.com/fluencelabs/spectrum-ng/issues/512)) ([6f8801b](https://github.com/fluencelabs/spectrum-ng/commit/6f8801b12d6fcb33e9988cc17d961933719a11a3))
+
 ## [0.3.44](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.43...v0.3.44) (2026-11-30)
 
 
