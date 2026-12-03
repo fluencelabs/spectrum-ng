@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.47](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.46...v0.3.47) (2026-12-03)
+
+
+### Bug Fixes
+
+* **piraeus-operator:** stop LINSTOR managing the DRBD block size ([#524](https://github.com/fluencelabs/spectrum-ng/issues/524)) ([1f6e329](https://github.com/fluencelabs/spectrum-ng/commit/1f6e32905076ba212bf6482fe8eda46bce6ff608))
+* Update ghcr.io/netbirdio/netbird Docker tag to v0.84.1 ([#521](https://github.com/fluencelabs/spectrum-ng/issues/521)) ([c3e93e1](https://github.com/fluencelabs/spectrum-ng/commit/c3e93e1adf254c3b836a3cf851d9e335cf3f4941))
+* Update ghcr.io/prometheus-community/charts/kube-state-metrics Docker tag to v9.1.1 ([#522](https://github.com/fluencelabs/spectrum-ng/issues/522)) ([152c7b1](https://github.com/fluencelabs/spectrum-ng/commit/152c7b19927ca81c7ce5290fc4e45794ad56156e))
+
 ## [0.3.46](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.45...v0.3.46) (2026-12-01)
 
 
