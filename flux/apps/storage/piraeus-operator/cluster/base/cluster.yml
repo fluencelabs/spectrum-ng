@@ -85,6 +85,15 @@ spec:
     # (graph `@cloudless/fluence`, node #4794).
     - name: DrbdOptions/Disk/al-extents
       value: "6433"
+    # LINSTOR does not manage the DRBD block-size: it does not raise a volume's
+    # block-size to its pool's minIoSize, and placement does not compare them
+    # once the volume carries no explicit block-size. The satellite reads
+    # minIoSize wrong on LVM nodes (512 or 4096 by chance), and pools mix 512
+    # and 4096 physical blocks; DRBD's default 512 suits both. Volumes keep an
+    # explicit block-size until it is unset by hand
+    # (graph `@cloudless/fluence`, node #6696).
+    - name: Linstor/Drbd/auto-block-size
+      value: "false"
 ---
 apiVersion: piraeus.io/v1
 kind: LinstorSatelliteConfiguration
