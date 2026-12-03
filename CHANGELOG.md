@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.48](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.47...v0.3.48) (2026-12-03)
+
+
+### Bug Fixes
+
+* **observability:** exclude intentionally stopped VMs from readiness alert ([#526](https://github.com/fluencelabs/spectrum-ng/issues/526)) ([ae7609c](https://github.com/fluencelabs/spectrum-ng/commit/ae7609c0c46dca923d11b9341efe69e0fef4e3a7))
+
 ## [0.3.47](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.46...v0.3.47) (2026-12-03)
 
 
