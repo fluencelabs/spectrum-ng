@@ -165,6 +165,7 @@ spec:
                 vm_id: [metadata, name]
                 workspace_id: [spec, workspace]
                 kubevirt_vm: [status, subresourceName]
+                desired_running: [spec, running]
               metrics:
                 - name: cloudless_vm_condition
                   help: "cloudless.dev VirtualMachine condition"

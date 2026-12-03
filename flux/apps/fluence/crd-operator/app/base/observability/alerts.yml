@@ -131,8 +131,9 @@ spec:
             description: "cloudless.dev PublicIp {{ $labels.name }} has Ready condition {{ $labels.condition_status }} (reason: {{ $labels.condition_reason }}) for more than 5 minutes"
 
         - alert: CloudlessVirtualMachineNotReady
+          # Desired-stop semantics: (graph @cloudless/fluence, node #6837).
           expr: |
-            kube_customresource_cloudless_vm_condition{condition_type="Ready"} != 1
+            kube_customresource_cloudless_vm_condition{condition_type="Ready",desired_running!="false"} != 1
           for: 10m
           labels:
             team: devops
