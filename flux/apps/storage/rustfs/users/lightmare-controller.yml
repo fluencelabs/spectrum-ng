@@ -7,6 +7,20 @@
 #
 # Idempotent: the secret key is generated once and kept in that Secret; every run re-asserts the
 # user, the policy text from git and the binding, so a policy change ships with a merge.
+#
+# Needs namespace fluence (flux/apps/fluence) on the cluster.
+---
+# Flux creates the Secret empty once and never touches it again, so the Job needs no `create`
+# (which RBAC cannot narrow to one name) and Flux does not wipe the key the Job wrote.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rustfs-lightmare-controller
+  namespace: fluence
+  annotations:
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+    kustomize.toolkit.fluxcd.io/prune: Disabled
+type: Opaque
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -21,10 +35,6 @@ metadata:
   name: rustfs-users
   namespace: fluence
 rules:
-  # create cannot be narrowed by resourceNames; the rest is.
-  - apiGroups: [""]
-    resources: ["secrets"]
-    verbs: ["create"]
   - apiGroups: [""]
     resources: ["secrets"]
     resourceNames: ["rustfs-lightmare-controller"]

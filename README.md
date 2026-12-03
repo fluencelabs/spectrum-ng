@@ -77,7 +77,9 @@ secret, so the rest of the cluster reconciles normally until it is present.
 
 On clusters that include `flux/apps/storage/rustfs`, the `rustfs-root-key` Job seeds the RustFS
 root key once and never rewrites it; the `rustfs-users` Job then puts the Lightmare controller's
-own key into `fluence/rustfs-lightmare-controller`. Nothing to create by hand. To rotate the root
+own key into `fluence/rustfs-lightmare-controller` (so the cluster must also run `flux/apps/fluence`).
+Nothing to create by hand except `RUSTFS_STORAGE_CLASS` and `RUSTFS_VOLUME_SIZE` in
+`spectrum-manual-vars`, which must be in place before the cluster picks the group up. To rotate the root
 key, delete `rustfs-root` and restart the `rustfs` pod after the Job has seeded a new one.
 
 ## CVE dashboard

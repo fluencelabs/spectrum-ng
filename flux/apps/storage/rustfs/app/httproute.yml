@@ -1,7 +1,8 @@
 # Public S3 on eg-gw, path-style only, under the gateway's wildcard certificate; external-dns
-# publishes the name (graph `@cloudless/fluence`, node #6783). The admin API shares port 9000
-# with S3, so the gateway answers its path prefixes itself and they never reach RustFS. The
-# cost: path-style requests to buckets named `rustfs` or `minio` under `admin/` are refused too.
+# publishes the name (graph `@cloudless/fluence`, node #6783). Port 9000 serves more than S3 —
+# the admin API, console, internode RPC, profiling, the Iceberg catalog — so the gateway answers
+# those path prefixes itself and they never reach RustFS. The cost: path-style requests to
+# buckets named `rustfs`, `profile` or `iceberg` (and `minio` under `admin/`) are refused too.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -17,16 +18,25 @@ spec:
     - matches:
         - path:
             type: PathPrefix
-            value: /rustfs/admin
+            value: /rustfs
         - path:
             type: PathPrefix
             value: /minio/admin
+        - path:
+            type: PathPrefix
+            value: /node_service.NodeService
+        - path:
+            type: PathPrefix
+            value: /profile
+        - path:
+            type: PathPrefix
+            value: /iceberg
       filters:
         - type: ExtensionRef
           extensionRef:
             group: gateway.envoyproxy.io
             kind: HTTPRouteFilter
-            name: rustfs-admin-forbidden
+            name: rustfs-not-public
     - matches:
         - path:
             type: PathPrefix
@@ -38,7 +48,7 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: HTTPRouteFilter
 metadata:
-  name: rustfs-admin-forbidden
+  name: rustfs-not-public
 spec:
   directResponse:
     statusCode: 403
