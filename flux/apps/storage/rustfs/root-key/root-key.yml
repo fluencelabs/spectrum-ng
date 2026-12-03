@@ -2,11 +2,9 @@
 # no Vault/ESO/SOPS, so this follows grafana-admin-bootstrap: a Job generates the value, git never
 # holds it.
 #
-# Create-only: an existing Secret is never rewritten. RustFS keeps its IAM store (users, policies,
-# service accounts) sealed with the root credentials, so a new root key over existing data would
-# lock that store. Deleting Secret rustfs-root on a cluster that already has data therefore makes
-# this Job seed a fresh key the server cannot use with its old IAM data; restore the old Secret
-# instead.
+# Create-only: an existing Secret is never rewritten, so the key does not change behind anyone's
+# back. Deleting Secret rustfs-root rotates it: the Job seeds a new pair and the pod takes it on its
+# next start; the users and policies RustFS already holds survive the change (observed on 1.0.7).
 ---
 apiVersion: v1
 kind: ServiceAccount
