@@ -1,0 +1,52 @@
+# One RustFS pod on one LINSTOR volume (graph `@cloudless/fluence`, nodes #6781, #6783).
+# Chart version change — check node #6781 first.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: rustfs
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: rustfs
+      version: "1.0.7"
+      sourceRef:
+        kind: HelmRepository
+        name: rustfs
+        namespace: flux-system
+      interval: 12h
+  driftDetection:
+    mode: enabled
+  values:
+    # The chart defaults to distributed mode (a StatefulSet of 4); both switches are explicit.
+    mode:
+      standalone:
+        enabled: true
+      distributed:
+        enabled: false
+    replicaCount: 1
+    # Seeded by the rustfs-root-key Job (keys RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY).
+    secret:
+      existingSecret: rustfs-root
+    # Both per cluster from spectrum-manual-vars (README). The volume is the ceiling of all S3
+    # data: when it fills, S3 writes fail and the VMs on the same pool are untouched. It grows
+    # online (allowVolumeExpansion); the chart keeps the PVC on uninstall.
+    storageclass:
+      name: ${RUSTFS_STORAGE_CLASS}
+      dataStorageSize: ${RUSTFS_VOLUME_SIZE}
+    config:
+      rustfs:
+        # Empty: no second PVC for logs, logs go to stdout.
+        obs_log_directory: ""
+        obs_environment: production
+    # The chart's own ingress (on by default) and Gateway API resources target other gateways;
+    # the route to eg-gw lives in httproute.yml.
+    ingress:
+      enabled: false
+    gatewayApi:
+      enabled: false
+    serviceAccount:
+      automount: false
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault

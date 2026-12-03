@@ -10,3 +10,4 @@ resources:
   - piraeus-charts.yml
   - netbird.yml
   - cilium.yml
+  - rustfs.yml

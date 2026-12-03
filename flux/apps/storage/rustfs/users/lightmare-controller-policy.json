@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Buckets",
+      "Effect": "Allow",
+      "Action": ["s3:*", "s3:ForceDeleteBucket"],
+      "Resource": ["arn:aws:s3:::*"]
+    },
+    {
+      "Sid": "UsersPoliciesUsage",
+      "Effect": "Allow",
+      "Action": [
+        "admin:CreateUser",
+        "admin:DeleteUser",
+        "admin:ListUsers",
+        "admin:GetUser",
+        "admin:EnableUser",
+        "admin:DisableUser",
+        "admin:CreatePolicy",
+        "admin:DeletePolicy",
+        "admin:GetPolicy",
+        "admin:AttachUserOrGroupPolicy",
+        "admin:DataUsageInfo"
+      ],
+      "Resource": ["arn:aws:s3:::*"]
+    }
+  ]
+}

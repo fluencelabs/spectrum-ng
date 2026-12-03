@@ -33,6 +33,8 @@ Cluster-specific overrides, created manually.
 | `JOIN_CIDR` | The v4 CIDR of kube-ovn's `join` subnet, where the nodes' `ovn0` addresses live, which crd-admission's NetworkPolicy admits same-node webhook calls from (optional; defaults to kube-ovn's `100.64.0.0/16`; check with `kubectl get subnets.kubeovn.io join -o jsonpath='{.spec.cidrBlock}'`) |
 | `NODE_CIDR` | The v4 CIDR of the cluster's node network, where the node InternalIPs live, e.g. `10.103.0.0/24`. Required on every cluster that runs crd-operator: crd-admission's NetworkPolicy admits the webhook from it (and from `JOIN_CIDR`). Check with `ip -4 addr` on a node, or the node IPs from `kubectl get node -o wide` |
 | `KUBEVIRT_MIGRATION_BANDWIDTH` | KubeVirt `bandwidthPerMigration`, the bandwidth cap on each live migration, as a Kubernetes quantity per second, e.g. `32Mi` (optional; default `0Mi` = unlimited). How to choose: graph `@cloudless/fluence`, node #4321 |
+| `RUSTFS_STORAGE_CLASS` | StorageClass of the RustFS data volume — `lvm-thin-r1` on single-node stage, `lvm-thin-r2` on mainnet. Required on every cluster that includes `flux/apps/storage/rustfs`; left unset, the PVC falls to the cluster's default class. Sizes per cluster: graph `@cloudless/fluence`, node #6783 |
+| `RUSTFS_VOLUME_SIZE` | Size of the RustFS data volume, e.g. `200Gi` — the ceiling of all S3 data on the cluster; grows online, never shrinks. Required with `RUSTFS_STORAGE_CLASS`; left unset, the pod has no data volume and fails to start |
 | `CLOUDFLARE_TOKEN` | Cloudflare API token for DNS and cert-manager |
 | `LOG_HASH_SALT` | Salt for the email hashes in stored pod logs; lives in Secret `spectrum-manual-secrets`, required wherever `observability` runs. Seed once (`openssl rand -hex 16`) and never change it: a new salt stops hashes matching older logs |
 
@@ -70,6 +72,14 @@ kubectl create secret generic netbird-api-token \
 
 The `netbird-gate` Flux Kustomization health-gates the whole NetBird stack on this
 secret, so the rest of the cluster reconciles normally until it is present.
+
+### Secret: `rustfs-root` (namespace: `storage`) — generated, do not create
+
+On clusters that include `flux/apps/storage/rustfs`, the `rustfs-root-key` Job seeds the RustFS
+root key once and never rewrites it; the `rustfs-users` Job then puts the Lightmare controller's
+own key into `fluence/rustfs-lightmare-controller`. Nothing to create by hand. Do not delete
+`rustfs-root` on a cluster that holds data: the Job would seed a new key and the server would
+start with a root key that no longer matches its stored state.
 
 ## CVE dashboard
 

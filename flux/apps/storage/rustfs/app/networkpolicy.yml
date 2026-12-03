@@ -1,0 +1,40 @@
+# Only three clients may reach RustFS, and only on :9000 (S3 and admin API); the console :9001
+# is reachable by nobody (graph `@cloudless/fluence`, node #6783):
+#  - the eg-gw envoy pods, which carry the public S3 route;
+#  - the Lightmare controller, which manages buckets and keys through the admin API (node #6776);
+#  - the rustfs-users Job, which sets up the controller's user.
+# The kubelet's probes come from the node, which Kube-OVN always lets through.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rustfs
+spec:
+  # Explicit: an empty selector would close every pod of the namespace.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rustfs
+      app.kubernetes.io/instance: rustfs
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: eg-gw
+              gateway.envoyproxy.io/owning-gateway-namespace: ingress
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: fluence
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: crd-operator
+              app.kubernetes.io/component: controller
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rustfs-users
+      ports:
+        - protocol: TCP
+          port: 9000

@@ -1,0 +1,73 @@
+# RustFS, the cluster's S3 (graph `@cloudless/fluence`, nodes #6783, #6784); included only by
+# the clusters that list this directory in clusters/<cluster>.
+#
+# Three steps in order: the root key is seeded in-cluster, then the server is installed with it,
+# then the Lightmare controller's narrow user is set up with that root key.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rustfs-root-key
+  namespace: flux-system
+spec:
+  path: ./flux/apps/storage/rustfs/root-key
+  prune: true
+  wait: true
+  targetNamespace: storage
+  sourceRef:
+    kind: GitRepository
+    name: spectrum
+    namespace: flux-system
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rustfs
+  namespace: flux-system
+spec:
+  path: ./flux/apps/storage/rustfs/app
+  prune: true
+  wait: true
+  targetNamespace: storage
+  sourceRef:
+    kind: GitRepository
+    name: spectrum
+    namespace: flux-system
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: spectrum-vars
+        optional: false
+      - kind: ConfigMap
+        name: spectrum-manual-vars
+        optional: false
+  dependsOn:
+    - name: rustfs-root-key
+    # lvm-thin-r1 / lvm-thin-r2 for the data volume.
+    - name: storage-classes
+    # Gateway API CRDs and the eg-gw Gateway the HTTPRoute attaches to.
+    - name: envoy-proxy
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rustfs-users
+  namespace: flux-system
+spec:
+  path: ./flux/apps/storage/rustfs/users
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: spectrum
+    namespace: flux-system
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+  dependsOn:
+    - name: rustfs

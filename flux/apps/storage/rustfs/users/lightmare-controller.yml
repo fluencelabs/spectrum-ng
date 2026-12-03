@@ -1,0 +1,154 @@
+# The Lightmare controller's own RustFS user `lightmare-controller` with the narrow policy of
+# lightmare-controller-policy.json: buckets (s3:* does not cover s3:ForceDeleteBucket, hence both),
+# users, policies, usage — no service accounts (consumer keys are RustFS users), no export-iam, no
+# server configuration (graph `@cloudless/fluence`, node #6776). The root key stays
+# in Secret storage/rustfs-root; the controller gets only its pair, in Secret
+# fluence/rustfs-lightmare-controller.
+#
+# Idempotent: the secret key is generated once and kept in that Secret; every run re-asserts the
+# user, the policy text from git and the binding, so a policy change ships with a merge.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rustfs-users
+  namespace: storage
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rustfs-users
+  namespace: fluence
+rules:
+  # create cannot be narrowed by resourceNames; the rest is.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["rustfs-lightmare-controller"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rustfs-users
+  namespace: fluence
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rustfs-users
+subjects:
+  - kind: ServiceAccount
+    name: rustfs-users
+    namespace: storage
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # A Job's pod template is immutable; let Flux delete and recreate it when the
+  # script or the policy changes, instead of versioning the name by hand.
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: "Enabled"
+  name: rustfs-lightmare-controller
+  namespace: storage
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 30
+  template:
+    metadata:
+      labels:
+        # NetworkPolicy rustfs admits this label to :9000.
+        app.kubernetes.io/name: rustfs-users
+    spec:
+      serviceAccountName: rustfs-users
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: policy
+          configMap:
+            name: rustfs-lightmare-controller-policy
+      containers:
+        - name: setup
+          image: alpine/k8s:1.37.3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: policy
+              mountPath: /policy
+              readOnly: true
+          env:
+            - name: HOME
+              value: /tmp
+            - name: RUSTFS
+              value: http://rustfs-svc.storage.svc:9000
+            - name: TARGET_NS
+              value: fluence
+            - name: TARGET_SECRET
+              value: rustfs-lightmare-controller
+            - name: USER_NAME
+              value: lightmare-controller
+            - name: ROOT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-root
+                  key: RUSTFS_ACCESS_KEY
+            - name: ROOT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-root
+                  key: RUSTFS_SECRET_KEY
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              umask 077
+              # Secrets go to curl through files, never through argv or the log.
+              printf 'user = "%s:%s"\n' "$ROOT_ACCESS_KEY" "$ROOT_SECRET_KEY" >/tmp/root.curlrc
+              # admin METHOD PATH [curl args]: a root-signed admin API call.
+              admin() {
+                m=$1; p=$2; shift 2
+                curl -fsS -K /tmp/root.curlrc --aws-sigv4 "aws:amz:us-east-1:s3" \
+                  -o /dev/null -X "$m" "$RUSTFS$p" "$@"
+              }
+
+              kubectl -n "$TARGET_NS" get secret "$TARGET_SECRET" \
+                -o jsonpath='{.data.SECRET_KEY}' 2>/dev/null | base64 -d >/tmp/sk || true
+              if [ ! -s /tmp/sk ]; then
+                LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 40 >/tmp/sk
+                echo "generated a new secret key for $USER_NAME"
+              fi
+              printf '%s' "$USER_NAME" >/tmp/ak
+              printf '%s' "$RUSTFS" >/tmp/endpoint
+              # The Secret first: a run that dies after it reuses the same key next time.
+              kubectl -n "$TARGET_NS" create secret generic "$TARGET_SECRET" \
+                --from-file=ACCESS_KEY=/tmp/ak \
+                --from-file=SECRET_KEY=/tmp/sk \
+                --from-file=ENDPOINT=/tmp/endpoint \
+                --dry-run=client -o yaml | kubectl apply --server-side --field-manager=rustfs-users -f - >/dev/null
+              echo "secret $TARGET_NS/$TARGET_SECRET in place"
+
+              i=0
+              until curl -fsS -o /dev/null "$RUSTFS/health/ready"; do
+                i=$((i + 1)); [ "$i" -lt 30 ] || { echo "rustfs not ready"; exit 1; }
+                sleep 2
+              done
+
+              printf '{"secretKey":"%s","status":"enabled"}' "$(cat /tmp/sk)" >/tmp/user.json
+              admin PUT "/rustfs/admin/v3/add-user?accessKey=$USER_NAME" \
+                -H 'Content-Type: application/json' --data-binary @/tmp/user.json
+              rm -f /tmp/user.json /tmp/sk
+              admin PUT "/rustfs/admin/v3/add-canned-policy?name=$USER_NAME" \
+                -H 'Content-Type: application/json' --data-binary @/policy/policy.json
+              admin PUT "/rustfs/admin/v3/set-user-or-group-policy?policyName=$USER_NAME&userOrGroup=$USER_NAME&isGroup=false"
+              echo "user $USER_NAME enabled with policy $USER_NAME"

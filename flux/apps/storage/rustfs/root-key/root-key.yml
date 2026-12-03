@@ -1,0 +1,98 @@
+# Seeds the RustFS root key in-cluster (graph `@cloudless/fluence`, node #6782); spectrum-ng has
+# no Vault/ESO/SOPS, so this follows grafana-admin-bootstrap: a Job generates the value, git never
+# holds it.
+#
+# Create-only: an existing Secret is never rewritten. RustFS keeps its IAM store (users, policies,
+# service accounts) sealed with the root credentials, so a new root key over existing data would
+# lock that store. Deleting Secret rustfs-root on a cluster that already has data therefore makes
+# this Job seed a fresh key the server cannot use with its old IAM data; restore the old Secret
+# instead.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rustfs-root-key
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rustfs-root-key
+rules:
+  # create cannot be narrowed by resourceNames; get is.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["rustfs-root"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rustfs-root-key
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rustfs-root-key
+subjects:
+  - kind: ServiceAccount
+    name: rustfs-root-key
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # A Job's pod template is immutable; let Flux delete and recreate it when the
+  # script changes, instead of versioning the name by hand.
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: "Enabled"
+  name: rustfs-root-key-seed
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 180
+  ttlSecondsAfterFinished: 30
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rustfs-root-key
+    spec:
+      serviceAccountName: rustfs-root-key
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          image: alpine/k8s:1.37.3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: HOME
+              value: /tmp
+            - name: SECRET
+              value: rustfs-root
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              NS=$(cat /var/run/secrets/kubernetes.io/serviceaccount/namespace)
+              if kubectl -n "$NS" get secret "$SECRET" >/dev/null 2>&1; then
+                echo "secret $SECRET already exists; never rewritten"
+                exit 0
+              fi
+              umask 077
+              LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 20 >/tmp/ak
+              LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 40 >/tmp/sk
+              # create, not apply: a Secret that appeared meanwhile is kept, and this run fails.
+              kubectl -n "$NS" create secret generic "$SECRET" \
+                --from-file=RUSTFS_ACCESS_KEY=/tmp/ak \
+                --from-file=RUSTFS_SECRET_KEY=/tmp/sk >/dev/null
+              rm -f /tmp/ak /tmp/sk
+              echo "seeded secret $SECRET"
