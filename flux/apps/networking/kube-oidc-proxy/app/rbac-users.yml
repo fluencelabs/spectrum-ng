@@ -7,7 +7,9 @@
 # people roles); what a group gets is decided here. Every cluster: spectrum-admins -> cluster-admin,
 # spectrum-users -> view. A cluster that should give spectrum-users full access lists
 # ../users-full-access in its clusters/<name> overlay (stage, testnet); RBAC is additive, so that
-# second binding raises the group without touching this one.
+# second binding raises the group without touching this one. The third, machine group
+# `spectrum-ops-agent` (read-only storage diagnostics, pods, and pod logs in storage and kubevirt) is
+# bound in ../ops-agent/app/rbac.yml.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
