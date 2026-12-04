@@ -1,0 +1,17 @@
+# Opt in on fra-flix-01 (2f564d60-fca6-41ac-9c92-e6e6ee104102) only.
+# Apply this Kustomization in that cluster after updating its Spectrum pin.
+# Do not include it in the shared mainnet overlay, which also serves poz-bey-c01.
+# The agent needs a separate kubeconfig for the native Spectrum API, with a
+# short-lived token issued for the Spectrum-local ServiceAccount.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ops-agent-storage-reader
+  namespace: flux-system
+spec:
+  interval: 1h
+  path: ./flux/apps/storage/ops-agent-storage-reader/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: spectrum
