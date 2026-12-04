@@ -12,8 +12,8 @@ metadata:
 # `--oidc-groups-prefix=oidc:`: every impersonated user/group is namespaced under `oidc:`, so a token
 # can never impersonate `system:masters` or any privileged `system:*` identity. Only
 # `oidc:spectrum-admins` and `oidc:spectrum-users` (rbac-users.yml, users-full-access/) and
-# `oidc:spectrum-ops-agent` (rbac-ops-agent.yml, read-only storage diagnostics) have RBAC bindings;
-# all other `oidc:*` groups grant nothing.
+# `oidc:spectrum-ops-agent` (../ops-agent/app/rbac.yml: read-only storage diagnostics, pods, and pod
+# logs in storage and kubevirt) have RBAC bindings; all other `oidc:*` groups grant nothing.
 # serviceaccounts impersonate is deliberately NOT granted.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole

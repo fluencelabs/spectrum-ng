@@ -1,0 +1,87 @@
+# Authentik machine group for the ops agent -> read-only storage diagnostics, pods, and pod logs in
+# storage and kubevirt, the same on every cluster (graph `@cloudless/fluence`, node #2554). The group
+# arrives as an Impersonate-Group header, prefixed with "oidc:" by the proxy (--oidc-groups-prefix);
+# the subjects MUST carry that prefix. No secrets, exec or writes; no logs outside storage and
+# kubevirt; no stage/testnet elevation.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: spectrum-ops-agent-storage-reader
+rules:
+  - apiGroups: [""]
+    resources: [events, nodes, persistentvolumeclaims, persistentvolumes, pods]
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [csidrivers, csinodes, volumeattachments]
+    verbs: [get, list, watch]
+  - apiGroups: [piraeus.io]
+    resources:
+      - linstorclusters
+      - linstornodeconnections
+      - linstorsatelliteconfigurations
+      - linstorsatellites
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: spectrum-ops-agent-storage-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: spectrum-ops-agent-storage-reader
+subjects:
+  - kind: Group
+    name: oidc:spectrum-ops-agent
+    apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: spectrum-ops-agent-pod-logs
+  namespace: storage
+rules:
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: spectrum-ops-agent-pod-logs
+  namespace: storage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: spectrum-ops-agent-pod-logs
+subjects:
+  - kind: Group
+    name: oidc:spectrum-ops-agent
+    apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: spectrum-ops-agent-pod-logs
+  namespace: kubevirt
+rules:
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: spectrum-ops-agent-pod-logs
+  namespace: kubevirt
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: spectrum-ops-agent-pod-logs
+subjects:
+  - kind: Group
+    name: oidc:spectrum-ops-agent
+    apiGroup: rbac.authorization.k8s.io

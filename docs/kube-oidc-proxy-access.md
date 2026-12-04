@@ -13,7 +13,8 @@ kubectl → oidc-login (browser auth-code + PKCE → Authentik on authentik.netw
       → real kube-apiserver
         → RBAC: group oidc:spectrum-admins → cluster-admin,
                 oidc:spectrum-users → view (+ cluster-admin where the cluster lists users-full-access),
-                oidc:spectrum-ops-agent → read-only storage diagnostics (rbac-ops-agent.yml)
+                oidc:spectrum-ops-agent → read-only storage diagnostics, pods, and pod logs in
+                  storage and kubevirt (ops-agent/app/rbac.yml)
 ```
 
 The apiserver itself is owned by **beam** and is not OIDC-configured; the proxy does impersonation,
@@ -28,8 +29,8 @@ points there first, then at cluster DNS (`KUBE_DNS_IP`). Same setup as the Grafa
 > `--oidc-username-prefix=oidc:` / `--oidc-groups-prefix=oidc:`, so every OIDC identity is namespaced
 > and an Authentik group named e.g. `system:masters` arrives as the inert `oidc:system:masters`.
 > The RBAC subjects (`oidc:spectrum-admins`/`oidc:spectrum-users` in `rbac-users.yml`,
-> `oidc:spectrum-ops-agent` in `rbac-ops-agent.yml`) and the prefix flags are coupled — change them
-> together.
+> `oidc:spectrum-ops-agent` in `ops-agent/app/rbac.yml`) and the prefix flags are coupled — change
+> them together.
 
 ## Prerequisites (operator laptop)
 

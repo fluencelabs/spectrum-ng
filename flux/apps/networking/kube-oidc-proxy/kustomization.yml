@@ -6,3 +6,4 @@ resources:
   # (infra spectrum_kube_networks), KUBE_OIDC_* in spectrum-manual-vars, and the
   # fluence-mesh-intermediate bootstrap secret in this namespace.
   - ks.yml
+  - ops-agent
