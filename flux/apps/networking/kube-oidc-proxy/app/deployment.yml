@@ -51,7 +51,7 @@ spec:
             # Prefix every OIDC identity so a token can NEVER land on a privileged system:* name
             # (e.g. an Authentik group literally named "system:masters"). v0.3.0 does NOT guard this
             # itself. Coupled with rbac-users.yml subjects (oidc:spectrum-admins/oidc:spectrum-users)
-            # — both MUST change together.
+            # and the rbac-ops-agent.yml subject (oidc:spectrum-ops-agent) — all MUST change together.
             - "--oidc-username-prefix=oidc:"
             - "--oidc-groups-prefix=oidc:"
             # authentik.networking.infrahub.fluence's leaf is signed DIRECTLY by the Fluence Mesh Root (no intermediate).
