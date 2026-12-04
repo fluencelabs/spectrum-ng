@@ -6,6 +6,7 @@ resources:
   - tls-cert.yml
   - rbac-proxy.yml
   - rbac-users.yml
+  - rbac-ops-agent.yml
   - netbird-setupkey.yml
   - deployment.yml
   - service.yml

@@ -1,0 +1,38 @@
+# Authentik machine group for the ops agent -> read-only storage diagnostics, the same on every
+# cluster (graph `@cloudless/fluence`, node #2554). The group arrives as an Impersonate-Group header,
+# prefixed with "oidc:" by the proxy (--oidc-groups-prefix); the subject MUST carry that prefix.
+# No secrets, logs, exec or writes; no stage/testnet elevation.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: spectrum-ops-agent-storage-reader
+rules:
+  - apiGroups: [""]
+    resources: [events, nodes, persistentvolumeclaims, persistentvolumes]
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [csidrivers, csinodes, volumeattachments]
+    verbs: [get, list, watch]
+  - apiGroups: [piraeus.io]
+    resources:
+      - linstorclusters
+      - linstornodeconnections
+      - linstorsatelliteconfigurations
+      - linstorsatellites
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: spectrum-ops-agent-storage-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: spectrum-ops-agent-storage-reader
+subjects:
+  - kind: Group
+    name: oidc:spectrum-ops-agent
+    apiGroup: rbac.authorization.k8s.io
