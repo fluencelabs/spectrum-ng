@@ -13,4 +13,5 @@ resources:
   - ../../flux/apps/networking
   - ../../flux/apps/networking/kube-oidc-proxy/users-full-access
   - ../../flux/apps/networking/netbird-crd-api
+  - ../../flux/apps/kata
   - ../../flux/apps/fluence
