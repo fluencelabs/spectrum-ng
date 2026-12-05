@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.49](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.48...v0.3.49) (2026-12-04)
+
+
+### Features
+
+* **kube-oidc-proxy:** read-only diagnostics access for the ops-agent group ([#531](https://github.com/fluencelabs/spectrum-ng/issues/531)) ([284d517](https://github.com/fluencelabs/spectrum-ng/commit/284d517809acc104834caca381939c5ffaaba28f))
+
+
+### Bug Fixes
+
+* **crd-operator:** Update lightmare ([#532](https://github.com/fluencelabs/spectrum-ng/issues/532)) ([cccf356](https://github.com/fluencelabs/spectrum-ng/commit/cccf3567117b724fbc527dfaf4c1fbd5230f83a4))
+* **kubevirt:** update operator to v1.9.1 ([#534](https://github.com/fluencelabs/spectrum-ng/issues/534)) ([0b6f945](https://github.com/fluencelabs/spectrum-ng/commit/0b6f9452b4596b1bd1af90526f2421cf902d7fd7))
+* Update ghcr.io/prometheus-community/charts/prometheus-smartctl-exporter Docker tag to v0.20.1 ([#529](https://github.com/fluencelabs/spectrum-ng/issues/529)) ([9703716](https://github.com/fluencelabs/spectrum-ng/commit/97037162002a2a3ac4a8ab282e48824f82f26b0b))
+
 ## [0.3.48](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.47...v0.3.48) (2026-12-03)
 
 
