@@ -8,7 +8,8 @@ metadata:
   namespace: flux-system
 spec:
   path: ./flux/apps/kata/runtimeclass/app
-  prune: true
+  # Pods depend on the RuntimeClass: renaming or removing this Kustomization must not delete it.
+  prune: false
   sourceRef:
     kind: GitRepository
     name: spectrum
