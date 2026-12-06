@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.50](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.49...v0.3.50) (2026-12-06)
+
+
+### Features
+
+* **crd-operator:** enable the VM create deadline on every cluster ([#541](https://github.com/fluencelabs/spectrum-ng/issues/541)) ([11aedb0](https://github.com/fluencelabs/spectrum-ng/commit/11aedb09025b2682850baa25d1b4e82745e3e2ca))
+* **crd-operator:** golden image volumes in lvm-thin-r2 on testnet and mainnet ([#539](https://github.com/fluencelabs/spectrum-ng/issues/539)) ([e8fcfce](https://github.com/fluencelabs/spectrum-ng/commit/e8fcfce2ad7bae53d94fea5f1e71bbc788c129fa))
+* **kata:** RuntimeClass and cpuset workaround for Kata on stage ([#535](https://github.com/fluencelabs/spectrum-ng/issues/535)) ([2a1c450](https://github.com/fluencelabs/spectrum-ng/commit/2a1c450386f8336cc48d464a2bce2e0172db07e1))
+
+
+### Bug Fixes
+
+* **kubevirt:** update operator to v1.10.0 ([#536](https://github.com/fluencelabs/spectrum-ng/issues/536)) ([073e1da](https://github.com/fluencelabs/spectrum-ng/commit/073e1da94de50f5e25c24d28d326d16df0229f01))
+* Update docker.io/library/alpine Docker tag to v3.25 ([#540](https://github.com/fluencelabs/spectrum-ng/issues/540)) ([64e05c9](https://github.com/fluencelabs/spectrum-ng/commit/64e05c9bd379f7077fc847efc22e93606ef5ed3e))
+* Update docker.io/tremolosecurity/kube-oidc-proxy:1.0.14 Docker digest to 7f398ff ([#538](https://github.com/fluencelabs/spectrum-ng/issues/538)) ([696ef89](https://github.com/fluencelabs/spectrum-ng/commit/696ef89ddb7f029883cbc5a6acf4a763b14f9214))
+
 ## [0.3.49](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.48...v0.3.49) (2026-12-04)
 
 
