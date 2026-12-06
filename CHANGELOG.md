@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.51](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.50...v0.3.51) (2026-12-06)
+
+
+### Features
+
+* **tetragon:** enable on testnet and mainnet and raise its memory limit ([#542](https://github.com/fluencelabs/spectrum-ng/issues/542)) ([e6adda7](https://github.com/fluencelabs/spectrum-ng/commit/e6adda733b05905cbaa75eb900897a0926efaef7))
+
 ## [0.3.50](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.49...v0.3.50) (2026-12-06)
 
 
