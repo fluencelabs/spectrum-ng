@@ -128,7 +128,7 @@ The carrier table is the root `REALITY.md`, read when the occasion arises: befor
 ## Project structure
 - `bootstrap/` — `bootstrap.yml` (flux-operator, its CRDs and FluxInstance, in one file) and `bootstrap/` (kustomization: `instance.yml`, `spectrum.yml` — GitRepository + Kustomization spectrum); the version strings in `bootstrap.yml` and `spectrum.yml` are moved by release-please (`extra-files`) — do not edit them by hand.
 - `clusters/<cluster>/kustomization.yml` — `bootstrap`, `dev`, `stage`, `testnet`, `mainnet`: which `flux/apps` and `flux/repositories` groups the cluster gets.
-- `flux/apps/<group>/` — `fluence`, `flux-system`, `ingress`, `kube-system`, `kubevirt`, `networking`, `observability`, `storage`, `system`.
+- `flux/apps/<group>/` — `fluence`, `flux-system`, `ingress`, `kata` (stage only), `kube-system`, `kubevirt`, `networking`, `observability`, `storage`, `system`.
 - `flux/repositories/{git,helm,oci}/` — Flux sources.
 - `docs/` — `adding-a-cluster.md`, `egress-network-parameterization.md`, `kube-oidc-proxy-access.md`.
 - `.github/` — CI workflows (including the daily `cve-scan.yml` → `scripts/cve-scan.sh`), `release-please/`, `renovate.json`, `CODEOWNERS`.

@@ -1,0 +1,59 @@
+# Temporary workaround: Kata 4.3.1 fails to start containers under the static
+# CPU manager. This loop enables cpuset in subtree_control of every pod cgroup
+# that holds a Kata sandbox. Remove when the Kata nodes run a Talos with the
+# fixed Kata (graph `@cloudless/fluence`, node #6971); upstream
+# kata-containers/kata-containers#14601.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kata-cpuset-fix
+  labels:
+    app.kubernetes.io/name: kata-cpuset-fix
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kata-cpuset-fix
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kata-cpuset-fix
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  # Talos sets this label on nodes carrying the Kata extension.
+                  - key: extensions.talos.dev/kata-containers
+                    operator: Exists
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: fix
+          image: docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+          command:
+            - sh
+            - -c
+            - |
+              while true; do
+                for d in /host-cgroup/kubepods/pod* /host-cgroup/kubepods/*/pod*; do
+                  ls -d "$d"/kata_* >/dev/null 2>&1 || continue
+                  grep -qw cpuset "$d/cgroup.subtree_control" || { echo +cpuset > "$d/cgroup.subtree_control" && echo "enabled cpuset in $d"; }
+                done
+                sleep 0.2
+              done
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: host-cgroup
+              mountPath: /host-cgroup
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+      volumes:
+        - name: host-cgroup
+          hostPath:
+            path: /sys/fs/cgroup

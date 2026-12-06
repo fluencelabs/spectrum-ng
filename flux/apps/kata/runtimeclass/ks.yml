@@ -1,0 +1,19 @@
+# The `kata` RuntimeClass for pods run under Kata Containers (the Talos
+# kata-containers extension). Its own Kustomization: no targetNamespace for a
+# cluster-scoped object. Included only by clusters/stage.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kata-runtimeclass
+  namespace: flux-system
+spec:
+  path: ./flux/apps/kata/runtimeclass/app
+  # Pods depend on the RuntimeClass: renaming or removing this Kustomization must not delete it.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: spectrum
+    namespace: flux-system
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

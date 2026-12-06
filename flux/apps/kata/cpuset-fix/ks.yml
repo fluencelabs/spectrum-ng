@@ -1,0 +1,18 @@
+# Temporary cpuset workaround for Kata nodes (app/daemonset.yml). Included
+# only by clusters/stage; remove the whole directory with the workaround.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kata-cpuset-fix
+  namespace: flux-system
+spec:
+  path: ./flux/apps/kata/cpuset-fix/app
+  prune: true
+  targetNamespace: kata
+  sourceRef:
+    kind: GitRepository
+    name: spectrum
+    namespace: flux-system
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
