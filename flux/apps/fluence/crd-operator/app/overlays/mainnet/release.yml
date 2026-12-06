@@ -30,10 +30,6 @@ spec:
       image:
         repository: "containers.cloudless.dev/release/crd-admission"
         tag: "0.8.0"
-      # Needs crd-admission >= 0.8.0 on every pod and crd-controller >= 0.12.0 rolled out first; the
-      # flag ships in a later rollout than those images, never in the same one. Roll back: flag off first.
-      vmCreateDeadline:
-        enabled: true
 
     vmApi:
       image:
