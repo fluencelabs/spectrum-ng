@@ -15,6 +15,11 @@ spec:
         tag: "0.12.0"
       persistence:
         storageClassName: lvm-thin-r2
+      # Golden DataVolumes of Images in the replicated class, so one node leaving autoplace does not
+      # stop boot-disk clones (graph `@cloudless/fluence`, node #6745). The DataVolume class is
+      # immutable: existing goldens stay in their class until their Image is recreated.
+      images:
+        storageClassName: lvm-thin-r2
 
     api:
       image:
