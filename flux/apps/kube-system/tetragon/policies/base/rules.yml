@@ -36,10 +36,11 @@ spec:
               namespace:kube-system container:export-stdout
               process_kprobe.policy_name:="qemu-exec"
               process_kprobe.process.pod.name:="{{ $labels.launcher_pod }}"`
-              in VictoriaLogs. On stage the policy also kills the process
-              (Sigkill), so the VM has crashed: the event's
-              process_kprobe.action is KPROBE_ACTION_SIGKILL. The kill stops
-              this exec, not whatever the escape did before it.
+              in VictoriaLogs. On every cluster where Tetragon runs the
+              policy also kills the process (Sigkill), so the VM has
+              crashed: the event's process_kprobe.action is
+              KPROBE_ACTION_SIGKILL. The kill stops this exec, not whatever
+              the escape did before it.
               WHAT TO DO: isolate anyway — keep the VM stopped, cordon the
               node until it is inspected — then find the owner. A hit from
               KubeVirt itself is a false positive that crashed a tenant VM:
