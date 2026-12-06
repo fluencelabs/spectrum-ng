@@ -32,12 +32,14 @@ spec:
       # exactly what kernel-module-load is for.
       exportDenyList: |-
         {"health_check":true}
+      # Steady state on stage ~370Mi; the startup peak while policies load
+      # exceeds 512Mi (graph @cloudless/fluence, node #2722).
       resources:
         requests:
           cpu: 50m
-          memory: 128Mi
+          memory: 384Mi
         limits:
-          memory: 512Mi
+          memory: 1Gi
     export:
       resources:
         requests:

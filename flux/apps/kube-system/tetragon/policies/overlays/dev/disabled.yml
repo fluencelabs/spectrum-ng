@@ -4,4 +4,4 @@ metadata:
   name: tetragon-policies
 data:
   enabled: "false"
-  reason: "VM escape detection is being proven on stage first (NKS #2722, #2728)"
+  reason: "dev has no observability stack: events and alerts would go nowhere (graph @cloudless/fluence, #2722)"
