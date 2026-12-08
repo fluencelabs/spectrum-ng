@@ -1,0 +1,42 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: linstor-controller-logs
+  labels:
+    # Evaluated by the `stack-logs` VMAlert against vlogs; the metrics instance
+    # explicitly excludes this label.
+    rule-type: vlogs
+spec:
+  groups:
+    - name: linstor-controller-logs
+      type: vlogs
+      interval: "1m"
+      rules:
+        # The controller's balance task, which removes diskful replicas above
+        # the resource group's PlaceCount (the extra replica of a single-copy
+        # image clone), dies for good once a run throws: every later run finds
+        # its "running" flag still set and logs this line instead of working,
+        # until the controller restarts. LINSTOR 1.35.3 throws a
+        # NullPointerException whenever a volume has no disk state yet, which a
+        # cluster that keeps cloning hits within minutes (graph
+        # `@cloudless/fluence`, node #7144).
+        # hits:>=3 over 20m: with BalanceResourcesInterval=300 a dead task logs
+        # it 4 times in 20m, while a single long run that the next one
+        # overlaps logs it once.
+        - alert: LinstorBalanceTaskStuck
+          expr: '_time:20m AND namespace:storage AND container:linstor-controller AND "BalanceResources is currently running early exit" | stats count(*) as hits | filter hits:>=3'
+          for: 5m
+          labels:
+            team: devops
+            severity: warning
+          annotations:
+            summary: LINSTOR's replica balance task is stuck; extra replicas are not removed.
+            description: >-
+              The LINSTOR controller has skipped {{ $value }} balance runs in the
+              last 20 minutes because an earlier run never cleared its flag.
+              Until the controller restarts, no extra replica is removed, so
+              single-copy disks cloned from multi-replica goldens keep writing
+              over the network. Check the controller log for "Unhandled
+              exception caught in com.linbit.linstor.tasks.TaskScheduleService"
+              and restart it: kubectl -n storage rollout restart
+              deploy/linstor-controller (DRBD and VMs are not touched).
