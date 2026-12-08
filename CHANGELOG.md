@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.54](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.53...v0.3.54) (2026-12-08)
+
+
+### Bug Fixes
+
+* **storage:** alert when LINSTOR's replica balance task is stuck ([#552](https://github.com/fluencelabs/spectrum-ng/issues/552)) ([c52cafb](https://github.com/fluencelabs/spectrum-ng/commit/c52cafbc1e090ac6ee57d49d420d5815648dbaaa))
+
 ## [0.3.53](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.52...v0.3.53) (2026-12-08)
 
 
