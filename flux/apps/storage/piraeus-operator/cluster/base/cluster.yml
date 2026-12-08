@@ -121,6 +121,25 @@ spec:
           $patch: delete
         - name: drbd-module-loader
           $patch: delete
+        # Puts the host LVM config where Talos looks for it: each node's
+        # EnvironmentConfig sets LVM_SYSTEM_DIR=/var/etc/lvm-host for machined
+        # (beam patch 500). Its filter keeps Talos's LVM status scans off
+        # /dev/drbd*; without it a scan holding a DRBD device open makes
+        # `drbdsetup down` fail and leaves a stale resource behind (graph
+        # `@cloudless/fluence`, node #6855). Drop it, with the
+        # EnvironmentConfig, once the nodes run Talos 1.15 (node #7132).
+        - name: host-lvm-conf
+          image: docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+          command:
+            - sh
+            - -ec
+            - cp /conf/lvm.conf /host/lvm.conf.tmp && mv /host/lvm.conf.tmp /host/lvm.conf
+          volumeMounts:
+            - name: host-lvm-conf-src
+              mountPath: /conf
+              readOnly: true
+            - name: host-lvm-conf-dir
+              mountPath: /host
       containers:
         - name: linstor-satellite
           securityContext:
@@ -182,6 +201,13 @@ spec:
       - name: lvm-conf
         configMap:
           name: linstor-satellite-lvm-conf
+      - name: host-lvm-conf-src
+        configMap:
+          name: linstor-host-lvm-conf
+      - name: host-lvm-conf-dir
+        hostPath:
+          path: /var/etc/lvm-host
+          type: DirectoryOrCreate
       - name: run-systemd-system
         $patch: delete
       - name: run-drbd-shutdown-guard

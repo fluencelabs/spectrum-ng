@@ -9,5 +9,8 @@ configMapGenerator:
   - name: linstor-satellite-lvm-conf
     files:
       - lvm.conf
+  - name: linstor-host-lvm-conf
+    files:
+      - lvm.conf=host-lvm.conf
 generatorOptions:
   disableNameSuffixHash: true
