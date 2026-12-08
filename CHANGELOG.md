@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.52](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.51...v0.3.52) (2026-12-08)
+
+
+### Bug Fixes
+
+* **storage:** run the LINSTOR replica balance every 5 minutes ([#548](https://github.com/fluencelabs/spectrum-ng/issues/548)) ([aefb7d0](https://github.com/fluencelabs/spectrum-ng/commit/aefb7d0a89e33cc6f92fdd26f4eec94cc0b83490))
+* Update Helm release kube-ovn-v2 to v1.16.22 ([#544](https://github.com/fluencelabs/spectrum-ng/issues/544)) ([e0b58d9](https://github.com/fluencelabs/spectrum-ng/commit/e0b58d957b102334032a06521216cc0773200a8c))
+
 ## [0.3.51](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.50...v0.3.51) (2026-12-08)
 
 
