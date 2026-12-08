@@ -109,14 +109,18 @@ spec:
         # minutes, so a fresh PVC would otherwise count as pending for the whole
         # window. A stuck PVC gets deleted and recreated by its owner, so each
         # one crosses 15 minutes only briefly; the 20m max keeps the alert from
-        # flapping between them. Aggregated by namespace so a backlog fires once.
+        # flapping between them. Only PVCs a pod refers to: the StorageClasses
+        # bind on first consumer, so a stopped VM's PVC is Pending by design.
+        # Aggregated by namespace so a backlog fires once.
         - alert: PersistentVolumeClaimPendingTooLong
           expr: |
             max_over_time(
               count by (namespace) (
-                ((time() - kube_persistentvolumeclaim_created) > 900)
-                  * on (namespace, persistentvolumeclaim)
-                (kube_persistentvolumeclaim_status_phase{phase="Pending"} == 1)
+                ((time() - max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_created)) > 900)
+                  and on (namespace, persistentvolumeclaim)
+                (max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{phase="Pending"}) == 1)
+                  and on (namespace, persistentvolumeclaim)
+                group by (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info)
               )[20m:1m]
             )
           for: 5m
@@ -168,11 +172,12 @@ spec:
             severity: critical
           annotations:
             summary: "LINSTOR satellite on {{ $labels.node }} is online but not applying resources"
-            description: "{{ $value }} LINSTOR resources on {{ $labels.node }} have been in a bad state for 20 minutes while the node is Online. New volumes placed there stay Pending and their VMs do not start. Both ends of a new resource report bad, so this can fire for a healthy peer too; the stuck satellite is the one whose log has no `DeviceManager` line since the problem began while the controller keeps sending it resources (`kubectl -n storage logs <satellite pod> -c linstor-satellite --since=30m | grep DeviceManager`), and usually with a ValueInUseException in `linstor error-reports list --nodes {{ $labels.node }}`. Restart that satellite with `kubectl -n storage delete pod <satellite pod>`: DRBD devices stay up, VMs keep running."
+            description: "{{ $value }} LINSTOR resources on {{ $labels.node }} were in a bad state through the last 20 minutes (or since they appeared) while the node is Online. New volumes placed there stay Pending and their VMs do not start. Both ends of a new resource report bad, so this can fire for a healthy peer too; the stuck satellite is the one whose log has no `DeviceManager` line since the problem began while the controller keeps sending it resources (`kubectl -n storage logs <satellite pod> -c linstor-satellite --since=30m | grep DeviceManager`), and usually with a ValueInUseException in `linstor error-reports list --nodes {{ $labels.node }}`. Restart that satellite with `kubectl -n storage delete pod <satellite pod>`: DRBD devices stay up, VMs keep running."
 
         # The satellite liveness probe restarts it after a ValueInUseException
         # (cluster.yml). A restart is the cure and also the evidence that the
-        # bug recurred; more than one in an hour means the cure is not holding.
+        # bug recurred. Every restart warns; three in an hour mean the cure is
+        # not holding (the hang recurs on start, the node keeps going Offline).
         - alert: LinstorSatelliteRestarted
           expr: |
             increase(kube_pod_container_status_restarts_total{namespace="storage", container="linstor-satellite"}[1h]) >= 1
@@ -182,6 +187,16 @@ spec:
           annotations:
             summary: "LINSTOR satellite {{ $labels.pod }} restarted"
             description: "Container linstor-satellite in {{ $labels.pod }} restarted {{ $value | printf \"%.0f\" }} time(s) in the last hour. Check `kubectl -n storage describe pod {{ $labels.pod }}` for a failed liveness probe: if it reports a ValueInUseException, the satellite hit the DeviceManager hang and was restarted on purpose; repeated restarts mean the hang recurs on start, so look at `linstor error-reports list` for the node."
+
+        - alert: LinstorSatelliteRestartLoop
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace="storage", container="linstor-satellite"}[1h]) >= 3
+          labels:
+            team: devops
+            severity: critical
+          annotations:
+            summary: "LINSTOR satellite {{ $labels.pod }} keeps restarting"
+            description: "Container linstor-satellite in {{ $labels.pod }} restarted {{ $value | printf \"%.0f\" }} times in the last hour, so its node keeps dropping Offline in LINSTOR and new volumes cannot be placed there. If `kubectl -n storage describe pod {{ $labels.pod }}` shows the liveness probe failing on ValueInUseException, the DeviceManager hang recurs at start: look for resources stuck in DELETING on the node (`linstor resource list --nodes <node>`) and the port they hold, and restart the satellites one at a time."
 
         # (graph `@cloudless/fluence`, node #2528)
         # Aggregated by (node, storage_pool) so a controller reschedule (new pod/instance labels)
