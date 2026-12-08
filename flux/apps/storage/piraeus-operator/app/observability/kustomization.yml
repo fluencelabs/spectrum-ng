@@ -9,3 +9,4 @@ resources:
   - lvm-exporter-service.yml
   - lvm-exporter-service-monitor.yml
   - alerts.yml
+  - controller-logs-alerts.yml
