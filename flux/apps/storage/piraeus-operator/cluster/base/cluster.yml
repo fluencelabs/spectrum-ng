@@ -115,6 +115,46 @@ spec:
         - name: linstor-satellite
           securityContext:
             privileged: true
+          # Restarts the satellite once it has hit ValueInUseException: LINSTOR
+          # 1.35.3 then leaves its DeviceManager waiting for good, and new
+          # volumes on this node stay Pending until a restart. The log cannot
+          # tell that wait from an idle node (healthy satellites go hours
+          # without a DeviceManager line), the error report can. Reports of the
+          # running process are those newer than its /proc entry, so a restart
+          # clears the condition (graph `@cloudless/fluence`, node #7124).
+          # This replaces the operator's probe, so it keeps what that probe
+          # checks (piraeus-operator v2.12.1): the API port, and with internalTLS
+          # (stage) port 3367 plus the certificate-rotation check copied from
+          # pkg/resources/satellite/patches/internal-tls.yaml, with its timing
+          # (keytool is slow). Re-check it against that file on every
+          # piraeus-operator upgrade.
+          livenessProbe:
+            tcpSocket: null
+            exec:
+              command:
+                - bash
+                - -ec
+                - |
+                  if [ -f /etc/linstor/ssl-pem/tls.crt ]; then
+                    socat -u OPEN:/dev/null TCP:localhost:3367
+                    IN_USE="$(keytool -exportcert -rfc -alias linstor -keystore /etc/linstor/ssl/keystore.jks -storepass linstor | openssl x509 -noout -fingerprint -sha256)"
+                    ON_DISK="$(openssl x509 -in /etc/linstor/ssl-pem/tls.crt -noout -fingerprint -sha256)"
+                    if [ "$IN_USE" != "$ON_DISK" ]; then
+                      echo "TLS certificate /etc/linstor/ssl-pem/tls.crt was rotated (loaded: $IN_USE, on disk: $ON_DISK), restarting to load the new certificate"
+                      exit 1
+                    fi
+                  else
+                    </dev/tcp/127.0.0.1/3366
+                  fi
+                  pid=$(pgrep -o -x java) || exit 0
+                  if find /var/log/linstor-satellite -maxdepth 1 -name 'ErrorReport-*.log' -newer "/proc/$pid" \
+                      -exec grep -l -m1 -F ValueInUseException {} + | grep -q .; then
+                    echo "ValueInUseException since satellite start: its DeviceManager is stuck"
+                    exit 1
+                  fi
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
           volumeMounts:
             - name: lvm-conf
               mountPath: /etc/lvm/lvm.conf

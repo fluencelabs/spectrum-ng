@@ -21,3 +21,14 @@ spec:
     # https://github.com/piraeusdatastore/piraeus-operator/blob/v2/charts/piraeus/values.yaml
     installCRDs: false
     replicaCount: 1
+    # linstor-csi v1.13.3+ keeps a volume whose creation timed out and resumes
+    # it on retry; v1.13.2, the default of piraeus-operator v2.12.1, deletes
+    # it, so a clone backlog longer than the provisioner timeout never drains
+    # (graph `@cloudless/fluence`, node #7126). Drop this override once the
+    # operator's default is v1.13.3 or newer.
+    imageConfigOverride:
+      - base: quay.io/piraeusdatastore
+        components:
+          linstor-csi:
+            image: piraeus-csi
+            tag: v1.13.4
