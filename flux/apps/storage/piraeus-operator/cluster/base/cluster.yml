@@ -61,6 +61,16 @@ spec:
   properties:
     - name: MaxOversubscriptionRatio
       value: "1.5"
+    # The controller's balance task removes diskful replicas above the
+    # resource group's PlaceCount: a clone lands on every diskful node of its
+    # source, so a single-copy disk cloned from a two-replica golden starts
+    # with two. Defaults (3600 s each) keep that extra replica for 1-2 hours;
+    # 300 s cuts it to minutes. The task skips replicas in use, younger than
+    # the grace period or syncing (graph `@cloudless/fluence`, node #7144).
+    - name: BalanceResourcesInterval
+      value: "300"
+    - name: BalanceResourcesGracePeriod
+      value: "300"
     # DRBD net options, values as in Cozystack's linstor chart. verify-alg lets
     # `drbdadm verify` compare replicas. Units: connect-int and ping-int in
     # seconds, ping-timeout and timeout in tenths of a second (15 s, 15 s, 2 s,
