@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.51](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.50...v0.3.51) (2026-12-08)
+
+
+### Features
+
+* **tetragon:** enable on testnet and mainnet and raise its memory limit ([#542](https://github.com/fluencelabs/spectrum-ng/issues/542)) ([e6adda7](https://github.com/fluencelabs/spectrum-ng/commit/e6adda733b05905cbaa75eb900897a0926efaef7))
+
+
+### Bug Fixes
+
+* **storage:** restart a stuck LINSTOR satellite and run linstor-csi v1.13.4 ([#547](https://github.com/fluencelabs/spectrum-ng/issues/547)) ([e87c4ca](https://github.com/fluencelabs/spectrum-ng/commit/e87c4cacd8be02da0daad170c70eb8f2ee05a965))
+* Update ghcr.io/netbirdio/netbird Docker tag to v0.85.0 ([#546](https://github.com/fluencelabs/spectrum-ng/issues/546)) ([c09b6d2](https://github.com/fluencelabs/spectrum-ng/commit/c09b6d2672443a0d74be2b341ca4cc47561c3634))
+
 ## [0.3.50](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.49...v0.3.50) (2026-12-06)
 
 
