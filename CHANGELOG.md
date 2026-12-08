@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.53](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.52...v0.3.53) (2026-12-08)
+
+
+### Bug Fixes
+
+* **storage:** keep Talos LVM scans off DRBD devices with a host lvm.conf ([#550](https://github.com/fluencelabs/spectrum-ng/issues/550)) ([b4bf76c](https://github.com/fluencelabs/spectrum-ng/commit/b4bf76c559cc4ab17be184dc4421f3b80dbf01ab))
+
 ## [0.3.52](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.51...v0.3.52) (2026-12-08)
 
 
