@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.55](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.54...v0.3.55) (2026-12-09)
+
+
+### Bug Fixes
+
+* **piraeus-operator:** keep Talos LVM scans off kubelet loop devices ([#554](https://github.com/fluencelabs/spectrum-ng/issues/554)) ([030f109](https://github.com/fluencelabs/spectrum-ng/commit/030f1094682d41ce11b1d6a624aef8e87d7c1506))
+* Update docker.io/curlimages/curl Docker tag to v8.24.0 ([#555](https://github.com/fluencelabs/spectrum-ng/issues/555)) ([aa2b5d4](https://github.com/fluencelabs/spectrum-ng/commit/aa2b5d403bf9505c0bfc8362a277f4928d236817))
+
 ## [0.3.54](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.53...v0.3.54) (2026-12-08)
 
 
