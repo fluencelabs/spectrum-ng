@@ -214,3 +214,76 @@ spec:
             url = "http://vlsingle-stack.observability.svc:9428/insert/loki/api/v1/push"
           }
         }
+
+        // FLOW ATTRIBUTION JOURNAL
+        // New outbound TCP connections of tenant VMs (goflow2 `syn` records), unmasked and
+        // unlimited, into the vlsingle-flowlog store (graph @cloudless/fluence, nodes #7343,
+        // #7346). A branch of its own from the file source on: a loki.write whose receiver is
+        // down blocks the loki.process that fans out to it (node #5841), so a second write on
+        // the branch above would let this store stall the cluster's main log pipeline. Its own
+        // loki.source.file keeps its own positions (a component's data directory under
+        // storagePath is named after it), so the two sources tail the same files independently.
+        discovery.relabel "flow_journal" {
+          targets = discovery.kubernetes.pod.targets
+
+          rule {
+            source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_container_name"]
+            separator = "/"
+            regex = "kube-system/goflow2/syn"
+            action = "keep"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_namespace"]
+            target_label = "namespace"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_name"]
+            target_label = "pod"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_container_name"]
+            target_label = "container"
+          }
+
+          // goflow2 receives from its node's probe over localhost, so sampler_address is
+          // 127.0.0.1 in every record: the node comes from discovery.
+          rule {
+            source_labels = ["__meta_kubernetes_pod_node_name"]
+            target_label = "node"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+            separator = "/"
+            replacement = "/var/log/pods/*$1/*.log"
+            target_label = "__path__"
+          }
+        }
+
+        local.file_match "flow_journal" {
+          path_targets = discovery.relabel.flow_journal.output
+        }
+
+        loki.source.file "flow_journal" {
+          targets    = local.file_match.flow_journal.targets
+          forward_to = [loki.process.flow_journal.receiver]
+        }
+
+        loki.process "flow_journal" {
+          stage.cri {}
+
+          stage.label_drop {
+            values = ["filename"]
+          }
+
+          forward_to = [loki.write.flowlog.receiver]
+        }
+
+        loki.write "flowlog" {
+          endpoint {
+            url = "http://vlsingle-flowlog.observability.svc:9428/insert/loki/api/v1/push"
+          }
+        }

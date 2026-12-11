@@ -1,0 +1,87 @@
+# Writes the veth -> VM mapping into the flow attribution journal every 5
+# minutes (graph @cloudless/fluence, node #7346). Flow records name only the
+# node and the veth; vmsingle keeps the mapping (`tenant:vm_iface`) a month,
+# the journal keeps it with the records for 8 weeks.
+#
+# One JSON line per series: `node` is the scrape `instance`, which Alloy's
+# kube_ovn ServiceMonitor rewrites to the Kubernetes node name — the same name
+# the journal's flow records carry in their `node` field. `hostname` is the
+# OVS hostname, kept as a cross-check.
+#
+# No VMs at all is a valid answer and writes nothing; a failed query or write
+# fails the Job (KubeJobFailed). No in-Job retry: the next run is 5 minutes
+# away, and an older mapping is still in the journal.
+#
+# Flux substitutes `${...}` in this file: keep that form out of the script.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: flowlog-vm-iface-snapshot
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: snapshot
+              image: alpine/k8s:1.37.3
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: VMSINGLE
+                  value: http://vmsingle-stack.observability.svc:8429
+                - name: FLOWLOG
+                  value: http://vlsingle-flowlog.observability.svc:9428
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu -o pipefail
+                  RESP=$(curl -sSf --max-time 30 -G "$VMSINGLE/api/v1/query" \
+                    --data-urlencode 'query=tenant:vm_iface')
+                  printf '%s\n' "$RESP" | jq -e '.status == "success"' >/dev/null
+                  LINES=$(printf '%s\n' "$RESP" | jq -c '.data.result[] | {
+                    _time: (.value[0] | floor | todate),
+                    _msg: "vm_iface_snapshot",
+                    kind: "vm_iface_snapshot",
+                    node: (.metric.instance // .metric.hostname),
+                    hostname: .metric.hostname,
+                    interfaceName: .metric.interfaceName,
+                    pod_name: .metric.pod_name,
+                    pod_namespace: .metric.pod_namespace,
+                    vm_id: .metric.vm_id,
+                    workspace_id: .metric.workspace_id
+                  }')
+                  if [ -z "$LINES" ]; then
+                    echo "tenant:vm_iface has no series: no tenant VM to map"
+                    exit 0
+                  fi
+                  printf '%s\n' "$LINES" | curl -sSf --max-time 30 -X POST \
+                    -H 'Content-Type: application/stream+json' --data-binary @- \
+                    "$FLOWLOG/insert/jsonline?_stream_fields=kind,node&_time_field=_time&_msg_field=_msg"
+                  echo "wrote $(printf '%s\n' "$LINES" | wc -l) mapping lines"

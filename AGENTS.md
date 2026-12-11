@@ -130,7 +130,7 @@ The carrier table is the root `REALITY.md`, read when the occasion arises: befor
 - `clusters/<cluster>/kustomization.yml` — `bootstrap`, `dev`, `stage`, `testnet`, `mainnet`: which `flux/apps` and `flux/repositories` groups the cluster gets.
 - `flux/apps/<group>/` — `fluence`, `flux-system`, `ingress`, `kata` (stage only), `kube-system`, `kubevirt`, `networking`, `observability`, `storage`, `system`.
 - `flux/repositories/{git,helm,oci}/` — Flux sources.
-- `docs/` — `adding-a-cluster.md`, `egress-network-parameterization.md`, `kube-oidc-proxy-access.md`.
+- `docs/` — `adding-a-cluster.md`, `egress-network-parameterization.md`, `flow-attribution-journal.md`, `kube-oidc-proxy-access.md`.
 - `.github/` — CI workflows (including the daily `cve-scan.yml` → `scripts/cve-scan.sh`), `release-please/`, `renovate.json`, `CODEOWNERS`.
 - `README.md` — manual prerequisites after bootstrap (ConfigMap `spectrum-vars` / `spectrum-manual-vars`, secrets).
 

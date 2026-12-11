@@ -1,0 +1,28 @@
+# Flow attribution journal: every new outbound TCP connection of a tenant VM
+# (goflow2 `syn` records) plus snapshots of the veth -> VM mapping
+# (snapshot.yml), kept so an abuse complaint against the hub NAT address can be
+# traced to a VM weeks later (graph @cloudless/fluence, node #7343).
+#
+# A store of its own, not `stack`: records here keep full addresses, an
+# exception to the PII mask (node #2859). So it is wired into nothing that
+# serves readers — no VMUser/VMAuth route, no Grafana datasource, no VMAlert;
+# readers are humans through `kubectl port-forward` (docs/flow-attribution-journal.md).
+apiVersion: operator.victoriametrics.com/v1
+kind: VLSingle
+metadata:
+  name: flowlog
+spec:
+  retentionPeriod: "8w"
+  # A hard ceiling below the PVC size: past it VictoriaLogs evicts the oldest
+  # days of this journal only — the volume never fills and no other store is
+  # touched. 45GiB of the 50Gi PVC is provisional until the daily volume is
+  # measured on testnet; if the ceiling, not retention, is what evicts, grow
+  # the PVC.
+  retentionMaxDiskSpaceUsageBytes: 45GiB
+  storage:
+    accessModes:
+      - ReadWriteOnce
+    resources:
+      requests:
+        storage: 50Gi
+    storageClassName: lvm-thin-r1
