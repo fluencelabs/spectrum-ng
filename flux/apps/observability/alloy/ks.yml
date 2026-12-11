@@ -17,7 +17,11 @@ spec:
   postBuild:
     # LOG_HASH_SALT for app/logs/log-hash-salt.yml. Not optional, so a cluster without the
     # Secret fails this build; a Secret without the key still renders an empty salt.
+    # FLOWLOG_PUBLIC_SRC_REGEX for app/logs/alloy.yml (flow_journal), optional with a default.
     substituteFrom:
+      - kind: ConfigMap
+        name: spectrum-manual-vars
+        optional: true
       - kind: Secret
         name: spectrum-manual-secrets
         optional: false

@@ -275,6 +275,14 @@ spec:
         loki.process "flow_journal" {
           stage.cri {}
 
+          // Flow records only: goflow2's own warnings (stderr, same log file) and empty lines
+          // are not records.
+          stage.match {
+            selector            = "{container=\"syn\"} !~ \"^[{]\""
+            action              = "drop"
+            drop_counter_reason = "flow_journal_not_record"
+          }
+
           // A cap per veth, so one scanning VM cannot fill the store's disk ceiling and evict
           // weeks of every other VM's history. Attribution needs one record per VM and
           // destination in a complaint's window, not every SYN; the scan itself is caught by
@@ -284,6 +292,7 @@ spec:
             expressions = {
               interface_name = "",
               flow_direction = "",
+              src_addr       = "",
             }
           }
 
@@ -294,6 +303,23 @@ spec:
             source              = "flow_direction"
             expression          = "^[^0]"
             drop_counter_reason = "flow_journal_inbound"
+          }
+
+          // NAT traffic only: a connection from an address in the cluster's own public-IP pools
+          // left through a VM's public IP, and a complaint against that IP names its holder
+          // without the journal. Matched by pool, not by "not private": tenants choose their
+          // subnets' CIDRs, public ranges included, and their NAT traffic must stay. Before the
+          // cap, so public-IP traffic does not spend a veth's budget. FLOWLOG_PUBLIC_SRC_REGEX
+          // (README) is anchored to the whole address; unset, "none" matches no address. A
+          // record without src_addr has an empty label, which no pool matches: it is kept.
+          stage.labels {
+            values = { src_addr = "" }
+          }
+
+          stage.match {
+            selector            = "{src_addr=~\"${FLOWLOG_PUBLIC_SRC_REGEX:=none}\"}"
+            action              = "drop"
+            drop_counter_reason = "flow_journal_public_src"
           }
 
           stage.labels {
@@ -307,10 +333,10 @@ spec:
             by_label_name = "interface_name"
           }
 
-          // interface_name stays in the JSON line; as a label it would make a stream per veth,
-          // and veths churn with VMs over the 8 weeks.
+          // interface_name and src_addr stay in the JSON line; as labels they would make a
+          // stream per veth or address, and both churn with VMs over the 8 weeks.
           stage.label_drop {
-            values = ["filename", "interface_name"]
+            values = ["filename", "interface_name", "src_addr"]
           }
 
           forward_to = [loki.write.flowlog.receiver]
