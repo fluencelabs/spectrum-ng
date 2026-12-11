@@ -281,7 +281,19 @@ spec:
           // the TenantVm* alerts (kube-ovn/flows tenant-rules.yml). 100/s per veth, burst 1000:
           // a client workload stays under it, a scanner is cut to a rate the ceiling outlasts.
           stage.json {
-            expressions = { interface_name = "" }
+            expressions = {
+              interface_name = "",
+              flow_direction = "",
+            }
+          }
+
+          // Outbound only (flow_direction 0, as in tenant-rules.yml): complaints are about
+          // connections a VM opened. The probe also sees SYNs arriving at the VM, and an inbound
+          // flood must not spend the VM's budget below and hide its outbound connections.
+          stage.drop {
+            source              = "flow_direction"
+            expression          = "^[^0]"
+            drop_counter_reason = "flow_journal_inbound"
           }
 
           stage.labels {

@@ -1,16 +1,17 @@
-# The journal keeps full addresses (vlsingle.yml), so its port is closed to
-# every pod but its two writers and its scraper. Kube-OVN enforces
-# NetworkPolicy here: kube-ovn-v2 renders --enable-np from
-# features.enableNetworkPolicies, which defaults to true and this repo does not
-# override (kube-system/kube-ovn/app/release.yml). The kubelet's probes come
-# from the node, which Kube-OVN always lets through; `kubectl port-forward`
-# enters the pod's network namespace through the kubelet and is not subject to
-# this policy either — that is the readers' path.
+# The journal keeps full addresses (vlsingle.yml), so its port is narrowed to
+# its two writers and its scraper. Kube-OVN enforces NetworkPolicy here:
+# kube-ovn-v2 renders --enable-np from features.enableNetworkPolicies, which
+# defaults to true and this repo does not override
+# (kube-system/kube-ovn/app/release.yml). Kube-OVN always lets node traffic
+# (node IP, join IP) through — the kubelet's probes, but also any hostNetwork
+# pod on the store's node: this narrows access, it does not close it.
+# `kubectl port-forward` enters the pod's network namespace through the
+# kubelet and is not subject to this policy — that is the readers' path.
 #
 # - alloy-logs pods (the Alloy chart's selector labels; the release is named
 #   after the Alloy CR) — flow records over the Loki push API;
-# - the snapshot CronJob's pods (snapshot.yml) — mapping lines;
-# - vmagent `stack` — scrapes /metrics for the disk-ceiling alert
+# - the snapshot CronJob's pods (snapshot.yml) — mapping and fan-out lines;
+# - vmagent `stack` — scrapes /metrics for the journal's alerts
 #   (alerting/flowlog.yml). VictoriaLogs serves metrics and queries on the
 #   same port, so the scraper could also query the journal; accepted, it is
 #   in-cluster and runs no reader's code.

@@ -1,16 +1,23 @@
-# Writes the veth -> VM mapping into the flow attribution journal every 5
-# minutes (graph @cloudless/fluence, node #7346). Flow records name only the
-# node and the veth; vmsingle keeps the mapping (`tenant:vm_iface`) a month,
-# the journal keeps it with the records for 8 weeks.
+# Every 5 minutes writes into the flow attribution journal what vmsingle keeps
+# only a month (graph @cloudless/fluence, node #7346):
 #
-# One JSON line per series: `node` is the scrape `instance`, which Alloy's
-# kube_ovn ServiceMonitor rewrites to the Kubernetes node name — the same name
-# the journal's flow records carry in their `node` field. `hostname` is the
-# OVS hostname, kept as a cross-check.
+# - kind=vm_iface_snapshot, one line per tenant veth (`tenant:vm_iface`): flow
+#   records name only the node and the veth, this maps them to a VM. `node` is
+#   the scrape `instance`, which Alloy's kube_ovn ServiceMonitor rewrites to the
+#   Kubernetes node name — the name flow records carry in `node`; `hostname`
+#   (the OVS hostname) is kept as a cross-check.
+# - kind=vm_fanout, one line per VM that scanned in the last 5 minutes: more
+#   than 50 distinct hosts (signal=peers) or 50 ports on one host
+#   (signal=ports) in some minute. A scan touches each victim with one SYN, so
+#   the per-veth cap in Alloy keeps few of them; this names the scanner when
+#   the victim's own record is gone. 50 is half the TenantVmScanFanOut /
+#   TenantVmVerticalScan thresholds, so a scan slower than the alerts still
+#   leaves a line; a busy client that crosses it costs one line, not a page.
 #
 # No VMs at all is a valid answer and writes nothing; a failed query or write
 # fails the Job (KubeJobFailed). No in-Job retry: the next run is 5 minutes
-# away, and an older mapping is still in the journal.
+# away. activeDeadlineSeconds covers the worst case of the curl retries below
+# (3 queries x 34s + the write 95s) and stays under the schedule.
 #
 # Flux substitutes `${...}` in this file: keep that form out of the script.
 apiVersion: batch/v1
@@ -26,7 +33,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 120
+      activeDeadlineSeconds: 240
       ttlSecondsAfterFinished: 3600
       template:
         metadata:
@@ -66,34 +73,44 @@ spec:
               args:
                 - |
                   set -eu -o pipefail
-                  RESP=$(curl -sSf --max-time 30 -G "$VMSINGLE/api/v1/query" \
-                    --data-urlencode 'query=tenant:vm_iface')
-                  printf '%s\n' "$RESP" | jq -e '.status == "success"' >/dev/null
-                  LINES=$(printf '%s\n' "$RESP" | jq -c '.data.result[] | {
-                    _time: (.value[0] | floor | todate),
-                    _msg: "vm_iface_snapshot",
-                    kind: "vm_iface_snapshot",
-                    node: (.metric.instance // .metric.hostname),
-                    hostname: .metric.hostname,
-                    interfaceName: .metric.interfaceName,
-                    pod_name: .metric.pod_name,
-                    pod_namespace: .metric.pod_namespace,
-                    vm_id: .metric.vm_id,
-                    workspace_id: .metric.workspace_id
-                  }')
-                  if [ -z "$LINES" ]; then
-                    echo "tenant:vm_iface has no series: no tenant VM to map"
+                  q() {
+                    curl -sSf --connect-timeout 5 --max-time 10 --retry 2 --retry-delay 2 \
+                      -G "$VMSINGLE/api/v1/query" --data-urlencode "query=$2" -o /tmp/resp.json
+                    jq -e 'select(.status == "success") | .data.result' /tmp/resp.json > "/tmp/$1.json" \
+                      || { echo "vmsingle did not answer $2: $(head -c 300 /tmp/resp.json)"; exit 1; }
+                  }
+                  q iface 'tenant:vm_iface'
+                  q peers 'max_over_time(tenant:vm_flows_out_peers:1m[5m]) > 50'
+                  q ports 'max_over_time(tenant:vm_flows_out_ports:1m[5m]) > 50'
+                  jq -nc --slurpfile i /tmp/iface.json --slurpfile p /tmp/peers.json \
+                    --slurpfile o /tmp/ports.json '
+                    def t: .value[0] | floor | todate;
+                    def pod: "\(.metric.pod_namespace)/\(.metric.pod_name)";
+                    ($i[0] | map({key: pod, value: (.metric.instance // .metric.hostname)}) | from_entries) as $node
+                    | ( $i[0][]
+                        | {_time: t, kind: "vm_iface_snapshot",
+                           node: (.metric.instance // .metric.hostname), hostname: .metric.hostname,
+                           interfaceName: .metric.interfaceName}
+                          + (.metric | {pod_name, pod_namespace, vm_id, workspace_id})
+                      ), (
+                        (($p[0][] | .signal = "peers"), ($o[0][] | .signal = "ports"))
+                        | {_time: t, kind: "vm_fanout", signal, window: "5m",
+                           value: (.value[1] | tonumber), node: $node[pod]}
+                          + (.metric | {pod_name, pod_namespace, vm_id, workspace_id})
+                      )
+                    | ._msg = .kind' > /tmp/lines.json
+                  if [ ! -s /tmp/lines.json ]; then
+                    echo "no tenant VM to map and none fanning out"
                     exit 0
                   fi
                   # From a file, not stdin, so a retry can resend the body. Retried:
                   # Kube-OVN admits a new pod's address to the store's NetworkPolicy
                   # only after CNI, so a first connect can be dropped.
-                  printf '%s\n' "$LINES" > /tmp/lines.json
-                  curl -sSf --connect-timeout 5 --max-time 30 \
+                  curl -sSf --connect-timeout 5 --max-time 20 \
                     --retry 3 --retry-delay 5 --retry-connrefused -X POST \
                     -H 'Content-Type: application/stream+json' --data-binary @/tmp/lines.json \
                     "$FLOWLOG/insert/jsonline?_stream_fields=kind,node&_time_field=_time&_msg_field=_msg"
-                  echo "wrote $(wc -l < /tmp/lines.json) mapping lines"
+                  echo "wrote $(wc -l < /tmp/lines.json) lines"
               volumeMounts:
                 - name: tmp
                   mountPath: /tmp
