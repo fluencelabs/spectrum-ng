@@ -7,16 +7,19 @@
 #   Kubernetes node name — the name flow records carry in `node`; `hostname`
 #   (the OVS hostname) is kept as a cross-check.
 # - kind=vm_fanout, one line per VM that scanned in the last 5 minutes: more
-#   than 50 distinct hosts (signal=peers) or 50 ports on one host
-#   (signal=ports) in some minute. A scan touches each victim with one SYN, so
-#   the per-veth cap in Alloy keeps few of them; this names the scanner when
-#   the victim's own record is gone. 50 is half the TenantVmScanFanOut /
+#   than 50 distinct /24 networks (signal=peers) or 50 ports on one /24
+#   (signal=ports) in some minute — /24s, not hosts: the source series come
+#   from the main log store, where the PII mask zeroes the last IPv4 octet.
+#   A scan touches each victim with one SYN, so the per-veth cap in Alloy
+#   keeps few of them; this names the scanner when the victim's own record is
+#   gone. 50 is half the TenantVmScanFanOut /
 #   TenantVmVerticalScan thresholds, so a scan slower than the alerts still
 #   leaves a line; a busy client that crosses it costs one line, not a page.
 #
 # No VMs at all is a valid answer and writes nothing; a failed query or write
-# fails the Job (KubeJobFailed). No in-Job retry: the next run is 5 minutes
-# away. activeDeadlineSeconds covers the worst case of the curl retries below
+# fails the Job (KubeJobFailed). Each curl retries a few times; the Job itself
+# is not retried (backoffLimit: 0), the next run is 5 minutes away.
+# activeDeadlineSeconds covers the worst case of those curl retries
 # (3 queries x 34s + the write 95s) and stays under the schedule.
 #
 # Flux substitutes `${...}` in this file: keep that form out of the script.

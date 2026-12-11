@@ -19,14 +19,16 @@ ceiling evicts first — `flux/apps/observability/victoria-metrics/stack/flowlog
   `node`, `interfaceName`, `pod_name`, `pod_namespace`, `vm_id`, `workspace_id`
   (CronJob `flowlog-vm-iface-snapshot`).
 - **Fan-out records** — from the same CronJob, one line per VM that scanned in the last 5 minutes
-  (`kind:vm_fanout`): `signal` (`peers` — more than 50 distinct hosts in a minute; `ports` — more
-  than 50 ports on one host), `value`, `window`, `node`, `pod_name`, `pod_namespace`, `vm_id`,
-  `workspace_id`.
+  (`kind:vm_fanout`): `signal` (`peers` — more than 50 distinct /24 networks in a minute; `ports`
+  — more than 50 ports on one /24), `value`, `window`, `node`, `pod_name`, `pod_namespace`,
+  `vm_id`, `workspace_id`. They are derived from the main log store, where the PII mask zeroes the
+  last IPv4 octet, so a destination there is a /24 network, not a host.
 
 Flow records are capped at 100/s per veth (burst 1000) before they are stored, so one scanning
 VM cannot fill the disk ceiling and evict everyone's history. A VM opening connections faster
 than that keeps only a part of them: a complaint from one of its many destinations — a scan
-victim, typically — may find no record of its own; the fan-out records then name the VM.
+victim, typically — may find no record of its own; the fan-out records then name the VM, as
+long as the scan spans more than 50 /24 networks (or 50 ports on one).
 
 The store holds full addresses, an exception to the PII mask (node #2859), so it is not in
 Grafana, VMAuth or VMAlert. NetworkPolicy `vlsingle-flowlog` narrows who reaches its port: Alloy
@@ -94,8 +96,9 @@ delete them by hand.
      | stats by (vm_id, workspace_id, pod_namespace, signal) max(value) as value
    ```
 
-   This names the VMs that were scanning at that time — not proof that one of them opened the
-   connection in the complaint. Continue with step 4 for each.
+   This names the VMs that were scanning more than 50 distinct /24 networks (or 50 ports on one
+   /24) at that time — not proof that one of them opened the connection in the complaint.
+   Continue with step 4 for each.
 
 ## Limits
 
@@ -103,6 +106,9 @@ delete them by hand.
 - IPv4 only: the probe filter is `0.0.0.0/0`.
 - Outbound only: connections made to a VM are not journaled.
 - Per veth, connections above 100/s (after a burst of 1000) are not journaled; a scan shows up as
-  a fan-out record instead.
+  a fan-out record instead — if it spans more than 50 /24 networks.
+- A scan confined to one /24 (common in reports against hosting networks) produces no `vm_fanout`
+  line unless it also probes more than 50 ports on it, so step 5 cannot name the VM; only the
+  per-veth-capped connection records remain.
 - A VM that lived less than 5 minutes may fall between snapshots and stay unmapped.
 - One replica (`lvm-thin-r1`): losing the node that holds the volume loses the journal.
