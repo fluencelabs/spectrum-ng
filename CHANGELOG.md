@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.57](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.56...v0.3.57) (2026-12-11)
+
+
+### Bug Fixes
+
+* **kube-ovn:** fire InconsistentPortBindings only on an unbroken stale-port floor ([#566](https://github.com/fluencelabs/spectrum-ng/issues/566)) ([15b0371](https://github.com/fluencelabs/spectrum-ng/commit/15b0371d99f34980635b82e35236cd176bd39858))
+
 ## [0.3.56](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.55...v0.3.56) (2026-12-11)
 
 
