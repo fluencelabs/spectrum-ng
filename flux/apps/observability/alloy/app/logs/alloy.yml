@@ -326,6 +326,9 @@ spec:
             values = { interface_name = "" }
           }
 
+          // stage.limit takes no drop_counter_reason (Alloy v1.22): the cap's drops count as
+          // reason="ratelimit_drop_stage" of component_id="loki.process.flow_journal", per veth
+          // in loki_process_dropped_lines_by_label_total{label_name="interface_name"}.
           stage.limit {
             rate          = 100
             burst         = 1000
