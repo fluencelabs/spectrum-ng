@@ -29,6 +29,10 @@ spec:
       activeDeadlineSeconds: 120
       ttlSecondsAfterFinished: 3600
       template:
+        metadata:
+          # Admitted to vlsingle-flowlog by networkpolicy.yml.
+          labels:
+            app.kubernetes.io/name: flowlog-vm-iface-snapshot
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
@@ -81,7 +85,19 @@ spec:
                     echo "tenant:vm_iface has no series: no tenant VM to map"
                     exit 0
                   fi
-                  printf '%s\n' "$LINES" | curl -sSf --max-time 30 -X POST \
-                    -H 'Content-Type: application/stream+json' --data-binary @- \
+                  # From a file, not stdin, so a retry can resend the body. Retried:
+                  # Kube-OVN admits a new pod's address to the store's NetworkPolicy
+                  # only after CNI, so a first connect can be dropped.
+                  printf '%s\n' "$LINES" > /tmp/lines.json
+                  curl -sSf --connect-timeout 5 --max-time 30 \
+                    --retry 3 --retry-delay 5 --retry-connrefused -X POST \
+                    -H 'Content-Type: application/stream+json' --data-binary @/tmp/lines.json \
                     "$FLOWLOG/insert/jsonline?_stream_fields=kind,node&_time_field=_time&_msg_field=_msg"
-                  echo "wrote $(printf '%s\n' "$LINES" | wc -l) mapping lines"
+                  echo "wrote $(wc -l < /tmp/lines.json) mapping lines"
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 16Mi

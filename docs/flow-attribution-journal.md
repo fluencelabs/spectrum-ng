@@ -17,8 +17,26 @@ ceiling evicts first — `flux/apps/observability/victoria-metrics/stack/flowlog
   `node`, `interfaceName`, `pod_name`, `pod_namespace`, `vm_id`, `workspace_id`
   (CronJob `flowlog-vm-iface-snapshot`).
 
-The store is reachable only by port-forward: it holds full addresses, an exception to the PII
-mask (node #2859), so it is not in Grafana, VMAuth or VMAlert.
+Flow records are capped at 100/s per veth (burst 1000) before they are stored, so one scanning
+VM cannot fill the disk ceiling and evict everyone's history. A complaint against a VM that was
+scanning may therefore find only some of its connections — but the VM still has records to that
+destination in the window, and that is all attribution needs.
+
+The store holds full addresses, an exception to the PII mask (node #2859), so it is not in
+Grafana, VMAuth or VMAlert. NetworkPolicy `vlsingle-flowlog` admits only its writers (Alloy logs
+pods, the snapshot CronJob) and the metrics scraper (vmagent `stack`, which could also query it);
+humans read through `kubectl port-forward`, which the policy does not cover.
+
+A second, short-lived unmasked path: anyone with `pods/log` (the spectrum-users `view` role
+included) can read the same raw records with `kubectl logs -n kube-system ds/goflow2 -c syn`,
+until the node rotates the container log.
+
+`FlowJournalNearDiskCeiling` fires at 85% of the ceiling; `FlowJournalNotScraped` when the
+store's metrics are missing (`flux/apps/observability/victoria-metrics/stack/alerting/flowlog.yml`).
+
+The store and its CronJob are applied by `vm-stack`, which has `prune: false`: removing them from
+git leaves the VLSingle `flowlog`, its PVC, the CronJob and the NetworkPolicy on the cluster —
+delete them by hand.
 
 ## Lookup
 
@@ -61,5 +79,6 @@ mask (node #2859), so it is not in Grafana, VMAuth or VMAlert.
 
 - TCP only: the probe takes TCP SYNs; UDP traffic (reflection, amplification) is not journaled.
 - IPv4 only: the probe filter is `0.0.0.0/0`.
+- Per veth, connections above 100/s (after a burst of 1000) are not journaled.
 - A VM that lived less than 5 minutes may fall between snapshots and stay unmapped.
 - One replica (`lvm-thin-r1`): losing the node that holds the volume loses the journal.

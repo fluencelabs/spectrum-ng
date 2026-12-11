@@ -217,7 +217,7 @@ spec:
 
         // FLOW ATTRIBUTION JOURNAL
         // New outbound TCP connections of tenant VMs (goflow2 `syn` records), unmasked and
-        // unlimited, into the vlsingle-flowlog store (graph @cloudless/fluence, nodes #7343,
+        // capped per veth, into the vlsingle-flowlog store (graph @cloudless/fluence, nodes #7343,
         // #7346). A branch of its own from the file source on: a loki.write whose receiver is
         // down blocks the loki.process that fans out to it (node #5841), so a second write on
         // the branch above would let this store stall the cluster's main log pipeline. Its own
@@ -275,8 +275,30 @@ spec:
         loki.process "flow_journal" {
           stage.cri {}
 
+          // A cap per veth, so one scanning VM cannot fill the store's disk ceiling and evict
+          // weeks of every other VM's history. Attribution needs one record per VM and
+          // destination in a complaint's window, not every SYN; the scan itself is caught by
+          // the TenantVm* alerts (kube-ovn/flows tenant-rules.yml). 100/s per veth, burst 1000:
+          // a client workload stays under it, a scanner is cut to a rate the ceiling outlasts.
+          stage.json {
+            expressions = { interface_name = "" }
+          }
+
+          stage.labels {
+            values = { interface_name = "" }
+          }
+
+          stage.limit {
+            rate          = 100
+            burst         = 1000
+            drop          = true
+            by_label_name = "interface_name"
+          }
+
+          // interface_name stays in the JSON line; as a label it would make a stream per veth,
+          // and veths churn with VMs over the 8 weeks.
           stage.label_drop {
-            values = ["filename"]
+            values = ["filename", "interface_name"]
           }
 
           forward_to = [loki.write.flowlog.receiver]

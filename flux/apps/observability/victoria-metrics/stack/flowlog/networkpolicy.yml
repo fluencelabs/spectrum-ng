@@ -1,0 +1,44 @@
+# The journal keeps full addresses (vlsingle.yml), so its port is closed to
+# every pod but its two writers and its scraper. Kube-OVN enforces
+# NetworkPolicy here: kube-ovn-v2 renders --enable-np from
+# features.enableNetworkPolicies, which defaults to true and this repo does not
+# override (kube-system/kube-ovn/app/release.yml). The kubelet's probes come
+# from the node, which Kube-OVN always lets through; `kubectl port-forward`
+# enters the pod's network namespace through the kubelet and is not subject to
+# this policy either — that is the readers' path.
+#
+# - alloy-logs pods (the Alloy chart's selector labels; the release is named
+#   after the Alloy CR) — flow records over the Loki push API;
+# - the snapshot CronJob's pods (snapshot.yml) — mapping lines;
+# - vmagent `stack` — scrapes /metrics for the disk-ceiling alert
+#   (alerting/flowlog.yml). VictoriaLogs serves metrics and queries on the
+#   same port, so the scraper could also query the journal; accepted, it is
+#   in-cluster and runs no reader's code.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vlsingle-flowlog
+spec:
+  # Explicit: an empty selector would close every pod of the namespace.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: vlsingle
+      app.kubernetes.io/instance: flowlog
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alloy
+              app.kubernetes.io/instance: alloy-logs
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: flowlog-vm-iface-snapshot
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
+              app.kubernetes.io/instance: stack
+      ports:
+        - protocol: TCP
+          port: 9428

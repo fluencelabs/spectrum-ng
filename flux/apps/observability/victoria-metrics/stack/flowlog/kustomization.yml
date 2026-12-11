@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - vlsingle.yml
   - snapshot.yml
+  - networkpolicy.yml

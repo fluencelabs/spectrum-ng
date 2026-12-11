@@ -1,0 +1,57 @@
+# The flow attribution journal (../flowlog) evicts its oldest days once it
+# reaches retentionMaxDiskSpaceUsageBytes; these say so before history is lost
+# silently (graph @cloudless/fluence, node #7343). The operator creates a
+# VMServiceScrape for every VLSingle, so vmagent `stack` scrapes it with
+# job="vlsingle-flowlog" (the service name).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: flowlog
+spec:
+  groups:
+    - name: flowlog
+      interval: 1m
+      rules:
+        # vl_data_size_bytes is what the eviction counts (indexdb + parts);
+        # vl_max_disk_space_usage_bytes is the configured ceiling.
+        - alert: FlowJournalNearDiskCeiling
+          expr: |
+            sum by (job, instance) (vl_data_size_bytes{job="vlsingle-flowlog"})
+              / on (job, instance)
+            max by (job, instance) (vl_max_disk_space_usage_bytes{job="vlsingle-flowlog"})
+            > 0.85
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: flow-attribution
+          annotations:
+            summary: "Flow attribution journal is at {{ $value | humanizePercentage }} of its disk ceiling"
+            description: >-
+              vlsingle-flowlog holds {{ $value | humanizePercentage }} of
+              retentionMaxDiskSpaceUsageBytes. Past the ceiling VictoriaLogs
+              drops the oldest days, so complaints about those days can no
+              longer be traced to a VM. Look for a runaway VM first: per-veth
+              record counts over the last day
+              (`_time:1d container:syn | unpack_json fields (interface_name)
+              | stats by (interface_name) count() as n | sort by (n desc)
+              | limit 10` through a port-forward, docs/flow-attribution-journal.md).
+              If no single veth dominates, the volume is the cluster's normal
+              rate: grow the PVC and the ceiling together
+              (observability/victoria-metrics/stack/flowlog/vlsingle.yml).
+
+        - alert: FlowJournalNotScraped
+          expr: absent(vl_max_disk_space_usage_bytes{job="vlsingle-flowlog"})
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: flow-attribution
+          annotations:
+            summary: "The flow attribution journal's metrics are missing"
+            description: >-
+              No vl_max_disk_space_usage_bytes from vlsingle-flowlog for 30
+              minutes, so FlowJournalNearDiskCeiling cannot fire. Check that
+              the vlsingle-flowlog pod runs, that its VMServiceScrape exists,
+              and that the vlsingle-flowlog NetworkPolicy still admits vmagent
+              `stack`.
