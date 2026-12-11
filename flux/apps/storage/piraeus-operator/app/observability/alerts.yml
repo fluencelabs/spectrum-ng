@@ -144,18 +144,32 @@ spec:
             summary: "LINSTOR resource {{ $labels.name }} is unhealthy on {{ $labels.node }}"
             description: "LINSTOR reports resource {{ $labels.name }} in a bad state (linstor_resource_state={{ $value }}) on node {{ $labels.node }} for more than 10 minutes. The resource cannot assemble there: any pod scheduled to this node that needs the volume will hang in ContainerCreating."
 
+        # Count of reports now minus 15 minutes ago, per node and not per pod,
+        # so a controller move does not read as a storm (graph
+        # `@cloudless/fluence`, node #2501). The controller gets a higher bar:
+        # the replica balance task writes EventStream* reports in the
+        # background while disks are cloned, up to ~30 per 15 minutes with no
+        # effect on volumes (node #7144).
         - alert: LinstorErrorReportStorm
           expr: |
-            max by (hostname, module) (linstor_error_reports_count{hostname!=""})
-              - max by (hostname, module) (linstor_error_reports_count{hostname!=""} offset 15m)
-              > 10
+            (
+              max by (hostname, module) (linstor_error_reports_count{hostname!="", module!="CONTROLLER"})
+                - max by (hostname, module) (linstor_error_reports_count{hostname!="", module!="CONTROLLER"} offset 15m)
+                > 10
+            )
+            or
+            (
+              max by (hostname, module) (linstor_error_reports_count{hostname!="", module="CONTROLLER"})
+                - max by (hostname, module) (linstor_error_reports_count{hostname!="", module="CONTROLLER"} offset 15m)
+                > 50
+            )
           for: 10m
           labels:
             team: devops
             severity: warning
           annotations:
-            summary: "LINSTOR is generating error reports rapidly"
-            description: "The LINSTOR controller has written more than 10 error reports in 15 minutes, sustained for 10 minutes ({{ $value | printf \"%.0f\" }} in the last window). Inspect with `linstor error-reports list`; this accompanied the create-md storm in the 2026-08-18 incident."
+            summary: "LINSTOR {{ $labels.module }} on {{ $labels.hostname }} is generating error reports rapidly"
+            description: "LINSTOR {{ $labels.module }} on {{ $labels.hostname }} has written {{ $value | printf \"%.0f\" }} error reports in the last 15 minutes, sustained for 10 minutes (thresholds: more than 10 for a satellite, more than 50 for the controller). Inspect with `linstor error-reports list` (`--nodes <node>` narrows to one satellite). Satellite reports point at the data path (the create-md storm of the 2026-08-18 incident); a controller-only storm of EventStreamClosedException / EventStreamTimeoutException from \"Remove excess rsc\" is the replica balance task under clone load and does not affect volumes."
 
         # A satellite that stays Online while it no longer applies resources:
         # its DeviceManager waits for good and every resource placed on the node
