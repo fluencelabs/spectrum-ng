@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.56](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.55...v0.3.56) (2026-12-11)
+
+
+### Features
+
+* **flowlog:** journal NAT traffic only, one goflow2 decode worker ([#565](https://github.com/fluencelabs/spectrum-ng/issues/565)) ([0e713c2](https://github.com/fluencelabs/spectrum-ng/commit/0e713c2131f1d6aa33a9fc5290f50e1d64377720))
+* **observability:** flow attribution journal and flow probes on testnet/mainnet ([#563](https://github.com/fluencelabs/spectrum-ng/issues/563)) ([de02069](https://github.com/fluencelabs/spectrum-ng/commit/de0206937e7599b5e3ac14fde107546e4e077a26))
+
+
+### Bug Fixes
+
+* **storage:** raise LinstorErrorReportStorm threshold for the controller ([#561](https://github.com/fluencelabs/spectrum-ng/issues/561)) ([52767e0](https://github.com/fluencelabs/spectrum-ng/commit/52767e0bbf9fffcfb1adfdbf194944936923ca63))
+* Update docker.io/envoyproxy/gateway-helm Docker tag to v1.10.1 ([#557](https://github.com/fluencelabs/spectrum-ng/issues/557)) ([8bcf86b](https://github.com/fluencelabs/spectrum-ng/commit/8bcf86b69ec3c8f22c0ff540dfc4a9aadfe10cad))
+* Update docker.io/tremolosecurity/kube-oidc-proxy:1.0.14 Docker digest to 4fb1692 ([#560](https://github.com/fluencelabs/spectrum-ng/issues/560)) ([44110c2](https://github.com/fluencelabs/spectrum-ng/commit/44110c27c61c08d3e89235c82d51bfb03ae5f76a))
+* Update ghcr.io/controlplaneio-fluxcd/charts/flux-operator Docker tag to v0.65.0 ([#559](https://github.com/fluencelabs/spectrum-ng/issues/559)) ([bfdee57](https://github.com/fluencelabs/spectrum-ng/commit/bfdee5755e0c04e80230788134fc7b3aea657cbc))
+* Update ghcr.io/prometheus-community/charts/kube-state-metrics Docker tag to v9.2.0 ([#558](https://github.com/fluencelabs/spectrum-ng/issues/558)) ([d1d5773](https://github.com/fluencelabs/spectrum-ng/commit/d1d5773904418bf87641ce4997e2bb5392c6744b))
+* Update Helm release kube-ovn-v2 to v1.16.23 ([#564](https://github.com/fluencelabs/spectrum-ng/issues/564)) ([37b2bdf](https://github.com/fluencelabs/spectrum-ng/commit/37b2bdfa15e977e32a2654fb7fd6642f2f5a8fd0))
+
 ## [0.3.55](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.54...v0.3.55) (2026-12-09)
 
 
