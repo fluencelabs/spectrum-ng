@@ -1,0 +1,123 @@
+# Every 5 minutes writes into the flow attribution journal what vmsingle keeps
+# only a month (graph @cloudless/fluence, node #7346):
+#
+# - kind=vm_iface_snapshot, one line per tenant veth (`tenant:vm_iface`): flow
+#   records name only the node and the veth, this maps them to a VM. `node` is
+#   the scrape `instance`, which Alloy's kube_ovn ServiceMonitor rewrites to the
+#   Kubernetes node name — the name flow records carry in `node`; `hostname`
+#   (the OVS hostname) is kept as a cross-check.
+# - kind=vm_fanout, one line per VM that scanned in the last 5 minutes: more
+#   than 50 distinct /24 networks (signal=peers) or 50 ports on one /24
+#   (signal=ports) in some minute — /24s, not hosts: the source series come
+#   from the main log store, where the PII mask zeroes the last IPv4 octet.
+#   A scan touches each victim with one SYN, so the per-veth cap in Alloy
+#   keeps few of them; this names the scanner when the victim's own record is
+#   gone. 50 is half the TenantVmScanFanOut /
+#   TenantVmVerticalScan thresholds, so a scan slower than the alerts still
+#   leaves a line; a busy client that crosses it costs one line, not a page.
+#
+# No VMs at all is a valid answer and writes nothing; a failed query or write
+# fails the Job (KubeJobFailed). Each curl retries a few times; the Job itself
+# is not retried (backoffLimit: 0), the next run is 5 minutes away.
+# activeDeadlineSeconds covers the worst case of those curl retries
+# (3 queries x 34s + the write 95s) and stays under the schedule.
+#
+# Flux substitutes `${...}` in this file: keep that form out of the script.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: flowlog-vm-iface-snapshot
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          # Admitted to vlsingle-flowlog by networkpolicy.yml.
+          labels:
+            app.kubernetes.io/name: flowlog-vm-iface-snapshot
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: snapshot
+              image: alpine/k8s:1.37.3
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: VMSINGLE
+                  value: http://vmsingle-stack.observability.svc:8429
+                - name: FLOWLOG
+                  value: http://vlsingle-flowlog.observability.svc:9428
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu -o pipefail
+                  q() {
+                    curl -sSf --connect-timeout 5 --max-time 10 --retry 2 --retry-delay 2 \
+                      -G "$VMSINGLE/api/v1/query" --data-urlencode "query=$2" -o /tmp/resp.json
+                    jq -e 'select(.status == "success") | .data.result' /tmp/resp.json > "/tmp/$1.json" \
+                      || { echo "vmsingle did not answer $2: $(head -c 300 /tmp/resp.json)"; exit 1; }
+                  }
+                  q iface 'tenant:vm_iface'
+                  q peers 'max_over_time(tenant:vm_flows_out_peers:1m[5m]) > 50'
+                  q ports 'max_over_time(tenant:vm_flows_out_ports:1m[5m]) > 50'
+                  jq -nc --slurpfile i /tmp/iface.json --slurpfile p /tmp/peers.json \
+                    --slurpfile o /tmp/ports.json '
+                    def t: .value[0] | floor | todate;
+                    def pod: "\(.metric.pod_namespace)/\(.metric.pod_name)";
+                    ($i[0] | map({key: pod, value: (.metric.instance // .metric.hostname)}) | from_entries) as $node
+                    | ( $i[0][]
+                        | {_time: t, kind: "vm_iface_snapshot",
+                           node: (.metric.instance // .metric.hostname), hostname: .metric.hostname,
+                           interfaceName: .metric.interfaceName}
+                          + (.metric | {pod_name, pod_namespace, vm_id, workspace_id})
+                      ), (
+                        (($p[0][] | .signal = "peers"), ($o[0][] | .signal = "ports"))
+                        | {_time: t, kind: "vm_fanout", signal, window: "5m",
+                           value: (.value[1] | tonumber), node: $node[pod]}
+                          + (.metric | {pod_name, pod_namespace, vm_id, workspace_id})
+                      )
+                    | ._msg = .kind' > /tmp/lines.json
+                  if [ ! -s /tmp/lines.json ]; then
+                    echo "no tenant VM to map and none fanning out"
+                    exit 0
+                  fi
+                  # From a file, not stdin, so a retry can resend the body. Retried:
+                  # Kube-OVN admits a new pod's address to the store's NetworkPolicy
+                  # only after CNI, so a first connect can be dropped.
+                  curl -sSf --connect-timeout 5 --max-time 20 \
+                    --retry 3 --retry-delay 5 --retry-connrefused -X POST \
+                    -H 'Content-Type: application/stream+json' --data-binary @/tmp/lines.json \
+                    "$FLOWLOG/insert/jsonline?_stream_fields=kind,node&_time_field=_time&_msg_field=_msg"
+                  echo "wrote $(wc -l < /tmp/lines.json) lines"
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 16Mi

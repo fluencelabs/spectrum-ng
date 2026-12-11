@@ -5,3 +5,4 @@ resources:
   - vmalert-logs.yml
   - deadmanswitch.yml
   - pipeline-health.yml
+  - flowlog.yml

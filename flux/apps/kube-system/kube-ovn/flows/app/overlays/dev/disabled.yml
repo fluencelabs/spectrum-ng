@@ -4,4 +4,4 @@ metadata:
   name: kube-ovn-flows
 data:
   enabled: "false"
-  reason: "flow probes are being proven on stage first (NKS #1827, #1830)"
+  reason: "dev has no observability stack: no Alloy to collect flow records, no flowlog store, no vm-operator for the VMRules; the same reason keeps tetragon policies off on dev (graph @cloudless/fluence, #2722)"

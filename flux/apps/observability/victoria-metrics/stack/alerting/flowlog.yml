@@ -1,0 +1,85 @@
+# The flow attribution journal (../flowlog) loses history silently in three
+# ways; these say so (graph @cloudless/fluence, node #7343). The operator
+# creates a VMServiceScrape for every VLSingle, so vmagent `stack` scrapes it
+# with job="vlsingle-flowlog" (the service name). Metric names and meaning are
+# those of VictoriaLogs v1.55.0, the operator's default (app/vlstorage/main.go,
+# app/vlinsert/insertutil/common_params.go).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: flowlog
+spec:
+  groups:
+    - name: flowlog
+      interval: 1m
+      rules:
+        # Eviction counts indexdb + small + big parts against the ceiling;
+        # vl_data_size_bytes adds the in-memory parts too, so this reads
+        # slightly early. vl_max_disk_space_usage_bytes is the ceiling itself.
+        - alert: FlowJournalNearDiskCeiling
+          expr: |
+            sum by (job, instance) (vl_data_size_bytes{job="vlsingle-flowlog"})
+              / on (job, instance)
+            max by (job, instance) (vl_max_disk_space_usage_bytes{job="vlsingle-flowlog"})
+            > 0.85
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: flow-attribution
+          annotations:
+            summary: "Flow attribution journal is at {{ $value | humanizePercentage }} of its disk ceiling"
+            description: >-
+              vlsingle-flowlog holds {{ $value | humanizePercentage }} of
+              retentionMaxDiskSpaceUsageBytes. Past the ceiling VictoriaLogs
+              drops the oldest days, so complaints about those days can no
+              longer be traced to a VM. Look for a runaway VM first: per-veth
+              record counts over the last day
+              (`_time:1d container:syn | stats by (interface_name) count() as n
+              | sort by (n desc) | limit 10` through a port-forward,
+              docs/flow-attribution-journal.md). If no single veth dominates,
+              the volume is the cluster's normal rate: grow the PVC and the
+              ceiling together
+              (observability/victoria-metrics/stack/flowlog/vlsingle.yml).
+
+        # Rows pushed by Alloy (Loki protocol; the snapshot CronJob writes
+        # jsonline and is left out) stop while goflow2's syn probe still
+        # receives flows. The CronJob's own connection to vmsingle is an
+        # outbound SYN every 5 minutes, so a live journal never goes 30m
+        # without a row. Catches a NetworkPolicy that no longer admits Alloy.
+        - alert: FlowJournalNotIngesting
+          expr: |
+            (sum(rate(vl_rows_ingested_total{job="vlsingle-flowlog", type=~"loki_.*"}[30m])) or vector(0)) == 0
+            and on ()
+            sum(rate(goflow2_flow_traffic_packets_total{probe="syn"}[30m])) > 0
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: flow-attribution
+          annotations:
+            summary: "The flow attribution journal has stored no flow record for 30 minutes"
+            description: >-
+              goflow2's syn probe receives flows, yet vlsingle-flowlog ingested
+              no row over the Loki API: new connections are not being
+              journaled, and complaints about this time will find nothing.
+              Check the alloy-logs pods for loki.write "flowlog" errors and
+              that the vlsingle-flowlog NetworkPolicy still matches their
+              labels (`kubectl -n observability get pods -l
+              app.kubernetes.io/instance=alloy-logs --show-labels`).
+
+        - alert: FlowJournalNotScraped
+          expr: absent(vl_max_disk_space_usage_bytes{job="vlsingle-flowlog"})
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: flow-attribution
+          annotations:
+            summary: "The flow attribution journal's metrics are missing"
+            description: >-
+              No vl_max_disk_space_usage_bytes from vlsingle-flowlog for 30
+              minutes, so the other flow journal alerts cannot fire. Check that
+              the vlsingle-flowlog pod runs, that its VMServiceScrape exists,
+              and that the vlsingle-flowlog NetworkPolicy still admits vmagent
+              `stack`.

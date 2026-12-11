@@ -214,3 +214,110 @@ spec:
             url = "http://vlsingle-stack.observability.svc:9428/insert/loki/api/v1/push"
           }
         }
+
+        // FLOW ATTRIBUTION JOURNAL
+        // New outbound TCP connections of tenant VMs (goflow2 `syn` records), unmasked and
+        // capped per veth, into the vlsingle-flowlog store (graph @cloudless/fluence, nodes #7343,
+        // #7346). A branch of its own from the file source on: a loki.write whose receiver is
+        // down blocks the loki.process that fans out to it (node #5841), so a second write on
+        // the branch above would let this store stall the cluster's main log pipeline. Its own
+        // loki.source.file keeps its own positions (a component's data directory under
+        // storagePath is named after it), so the two sources tail the same files independently.
+        discovery.relabel "flow_journal" {
+          targets = discovery.kubernetes.pod.targets
+
+          rule {
+            source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_container_name"]
+            separator = "/"
+            regex = "kube-system/goflow2/syn"
+            action = "keep"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_namespace"]
+            target_label = "namespace"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_name"]
+            target_label = "pod"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_container_name"]
+            target_label = "container"
+          }
+
+          // goflow2 receives from its node's probe over localhost, so sampler_address is
+          // 127.0.0.1 in every record: the node comes from discovery.
+          rule {
+            source_labels = ["__meta_kubernetes_pod_node_name"]
+            target_label = "node"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+            separator = "/"
+            replacement = "/var/log/pods/*$1/*.log"
+            target_label = "__path__"
+          }
+        }
+
+        local.file_match "flow_journal" {
+          path_targets = discovery.relabel.flow_journal.output
+        }
+
+        loki.source.file "flow_journal" {
+          targets    = local.file_match.flow_journal.targets
+          forward_to = [loki.process.flow_journal.receiver]
+        }
+
+        loki.process "flow_journal" {
+          stage.cri {}
+
+          // A cap per veth, so one scanning VM cannot fill the store's disk ceiling and evict
+          // weeks of every other VM's history. Attribution needs one record per VM and
+          // destination in a complaint's window, not every SYN; the scan itself is caught by
+          // the TenantVm* alerts (kube-ovn/flows tenant-rules.yml). 100/s per veth, burst 1000:
+          // a client workload stays under it, a scanner is cut to a rate the ceiling outlasts.
+          stage.json {
+            expressions = {
+              interface_name = "",
+              flow_direction = "",
+            }
+          }
+
+          // Outbound only (flow_direction 0, as in tenant-rules.yml): complaints are about
+          // connections a VM opened. The probe also sees SYNs arriving at the VM, and an inbound
+          // flood must not spend the VM's budget below and hide its outbound connections.
+          stage.drop {
+            source              = "flow_direction"
+            expression          = "^[^0]"
+            drop_counter_reason = "flow_journal_inbound"
+          }
+
+          stage.labels {
+            values = { interface_name = "" }
+          }
+
+          stage.limit {
+            rate          = 100
+            burst         = 1000
+            drop          = true
+            by_label_name = "interface_name"
+          }
+
+          // interface_name stays in the JSON line; as a label it would make a stream per veth,
+          // and veths churn with VMs over the 8 weeks.
+          stage.label_drop {
+            values = ["filename", "interface_name"]
+          }
+
+          forward_to = [loki.write.flowlog.receiver]
+        }
+
+        loki.write "flowlog" {
+          endpoint {
+            url = "http://vlsingle-flowlog.observability.svc:9428/insert/loki/api/v1/push"
+          }
+        }
