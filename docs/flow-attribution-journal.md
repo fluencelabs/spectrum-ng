@@ -11,9 +11,14 @@ ceiling evicts first — `flux/apps/observability/victoria-metrics/stack/flowlog
 
 - **Flow records** — new outbound TCP connections opened from a pod's veth (tenant VMs included),
   as goflow2 `syn` records shipped by Alloy (`alloy-logs`, branch `flow_journal`), unmasked.
-  Outbound only: SYNs arriving at a VM are dropped before storage. VictoriaLogs parses the JSON
-  record into fields on ingestion, so they are queried directly: `node` (from Kubernetes),
-  `interface_name`, `src_addr` (the VM's private address), `dst_addr`, `dst_port`,
+  Outbound only: SYNs arriving at a VM are dropped before storage. NAT traffic only: a
+  connection whose source is in the cluster's own public-IP pools (`FLOWLOG_PUBLIC_SRC_REGEX`,
+  "Public-IP pools" below) left through a VM's public IP, which sits on the VM's own interface; a complaint
+  against that IP names its holder directly (`crd.user_public_ips`), so these are dropped before
+  storage and do not spend the VM's cap. Everything else is kept — a private source, or whatever
+  range the tenant chose for its subnet, public-looking ones included. VictoriaLogs parses the
+  JSON record into fields on ingestion, so they are queried directly: `node` (from Kubernetes),
+  `interface_name`, `src_addr` (the VM's address in its subnet), `dst_addr`, `dst_port`,
   `time_flow_start_ns`.
 - **Mapping snapshots** — every 5 minutes, one line per tenant veth (`kind:vm_iface_snapshot`):
   `node`, `interfaceName`, `pod_name`, `pod_namespace`, `vm_id`, `workspace_id`
@@ -50,6 +55,52 @@ metrics are missing.
 The store and its CronJob are applied by `vm-stack`, which has `prune: false`: removing them from
 git leaves the VLSingle `flowlog`, its PVC, the CronJob and the NetworkPolicy on the cluster —
 delete them by hand.
+
+## Public-IP pools
+
+`FLOWLOG_PUBLIC_SRC_REGEX` in ConfigMap `spectrum-manual-vars` names the cluster's public-IP pools
+— the `cidrBlock` of each subnet in `PUBLIC_SUBNET_LIST` — as one regex matched against the
+whole source address. Write a dot as `[.]`, list a pool smaller than a /24 by its last octets,
+separate pools with a vertical bar. For `149.5.178.0/24`:
+
+```
+149[.]5[.]178[.][0-9]+
+```
+
+For `81.15.150.0/25` and `149.5.178.0/24` together:
+
+```
+81[.]15[.]150[.]([0-9]|[1-9][0-9]|1[01][0-9]|12[0-7])|149[.]5[.]178[.][0-9]+
+```
+
+No backslash, `"`, `$` or `{{`; a regex that matches an empty string drops the records without
+`src_addr` too, and `.*` drops every record. Unset, it defaults to `none`, which matches no address.
+
+The value is substituted straight into the whole alloy-logs config, not only the journal's
+branch: a backslash makes the config fail to load (a reload is refused, a restarted pod does not
+start), a broken regex (an unclosed `(` or `[`) panics Alloy. Either stops every branch on every
+node — masked pod logs to the main store included. Check a value
+before setting it (`yq` and `alloy` from `nix shell nixpkgs#yq-go nixpkgs#grafana-alloy`, Alloy at
+the cluster's version; from the repo root):
+
+```sh
+kubectl kustomize flux/apps/observability/alloy/app \
+  | LOG_HASH_SALT=x FLOWLOG_PUBLIC_SRC_REGEX='<value>' flux envsubst --strict \
+  | yq 'select(.kind == "Alloy" and .metadata.name == "alloy-logs") | .spec.alloy.configMap.content' \
+  > /tmp/alloy-logs.alloy
+HOSTNAME=x LOG_HASH_SALT=x alloy validate /tmp/alloy-logs.alloy
+# validate does not compile the regex; building the journal's branch does:
+{ awk '/^loki.process "flow_journal"/,/^}/' /tmp/alloy-logs.alloy \
+    | sed 's/loki.write.flowlog.receiver/loki.echo.check.receiver/'
+  echo 'loki.echo "check" {}'; } > /tmp/flow-journal.alloy
+timeout 5 alloy run --storage.path=/tmp/alloy-check /tmp/flow-journal.alloy; echo "exit $?"
+```
+
+`validate` must pass and the run must end with `exit 124` (still running when the timeout stopped
+it); a panic or another code means the value is broken. After setting it, the alloy Kustomization
+applies it at its next reconcile and the config reloads in place, without a new pod: watch
+`kubectl -n observability get pods -l app.kubernetes.io/instance=alloy-logs` — every pod `2/2`
+Ready with an unchanged restart count.
 
 ## Lookup
 
@@ -98,6 +149,9 @@ delete them by hand.
 
    This names the VMs that were scanning more than 50 distinct /24 networks (or 50 ports on one
    /24) at that time — not proof that one of them opened the connection in the complaint.
+   The counts include a VM's traffic through its own public IP, which never left through the
+   NAT address: before blaming a VM, check whether it holds a public IP (its PublicIp resource,
+   `crd.user_public_ips`) — if that is its only way out, it is not the complaint's source.
    Continue with step 4 for each.
 
 ## Limits
@@ -105,6 +159,10 @@ delete them by hand.
 - TCP only: the probe takes TCP SYNs; UDP traffic (reflection, amplification) is not journaled.
 - IPv4 only: the probe filter is `0.0.0.0/0`.
 - Outbound only: connections made to a VM are not journaled.
+- NAT only: connections from the cluster's public-IP pools are not journaled. A tenant subnet
+  whose range overlaps a pool loses its NAT records from the overlapping addresses too — the
+  source address cannot tell the two apart. With `FLOWLOG_PUBLIC_SRC_REGEX` unset, public-IP
+  traffic is journaled and spends the VM's cap.
 - Per veth, connections above 100/s (after a burst of 1000) are not journaled; a scan shows up as
   a fan-out record instead — if it spans more than 50 /24 networks.
 - A scan confined to one /24 (common in reports against hosting networks) produces no `vm_fanout`
