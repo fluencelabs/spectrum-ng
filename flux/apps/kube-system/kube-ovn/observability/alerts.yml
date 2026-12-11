@@ -369,7 +369,7 @@ spec:
       #     description: "External ping loss rate from node {{ $labels.node_name }} is {{ $value }}"
 
       # Fires only on an unbroken floor: finished pods and their churn keep the
-      # count briefly nonzero (graph @cloudless/fluence, node #7381).
+      # count briefly nonzero (graph @cloudless/fluence, node #7380).
       - alert: InconsistentPortBindings
         expr: min_over_time(pinger_inconsistent_port_binding[10m]) > 0
         for: 1h
@@ -379,7 +379,7 @@ spec:
           component: ovn
         annotations:
           summary: "Stale OVS port without an OVN-SB binding"
-          description: "At least {{ $value }} OVS port(s) on node {{ $labels.nodeName }} have had no OVN-SB port binding, without a break, for over an hour — a stale port, not pod churn. Known real case: virt-launcher pods stuck Terminating (graph @cloudless/fluence, node #7382). The pinger log names the ports (\"ports not exist in ovn-sb-bindings\")."
+          description: "At least {{ $value }} OVS port(s) on node {{ $labels.nodeName }} have had no OVN-SB port binding, without a break, for about 70 minutes — a stale port, not pod churn. Known real case: virt-launcher pods stuck Terminating (graph @cloudless/fluence, node #7382). The pinger log names the ports (\"ports not exist in ovn-sb-bindings\")."
 
 
   - name: kube-ovn-datapath
