@@ -310,7 +310,7 @@ spec:
           // without the journal. Matched by pool, not by "not private": tenants choose their
           // subnets' CIDRs, public ranges included, and their NAT traffic must stay. Before the
           // cap, so public-IP traffic does not spend a veth's budget. FLOWLOG_PUBLIC_SRC_REGEX
-          // (README) is anchored to the whole address; unset, "none" matches no address. A
+          // (docs/flow-attribution-journal.md) is anchored to the whole address; unset, "none" matches no address. A
           // record without src_addr has an empty label, which no pool matches: it is kept.
           stage.labels {
             values = { src_addr = "" }
