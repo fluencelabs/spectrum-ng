@@ -39,9 +39,17 @@ spec:
               ds goflow2` first.
 
         # goflow2's receive queue is bounded (queue_size); a probe burst larger than it is
-        # dropped and counted here (graph @cloudless/fluence, node #7395).
+        # dropped and counted here (graph @cloudless/fluence, node #7395). The counter series
+        # appears on the first drop, which increase() may not count: the second arm catches a
+        # series younger than the window.
         - alert: FlowCollectorDroppingPackets
-          expr: sum by (probe, instance) (increase(goflow2_flow_dropped_packets_total[10m])) > 0
+          expr: |
+            sum by (probe, instance) (increase(goflow2_flow_dropped_packets_total[10m])) > 0
+            or
+            sum by (probe, instance) (
+              goflow2_flow_dropped_packets_total
+              unless goflow2_flow_dropped_packets_total offset 10m
+            ) > 0
           labels:
             team: devops
             severity: warning
