@@ -408,12 +408,15 @@ spec:
     # early_drop counts entries evicted to make room in a full table. The plain
     # `drop` counter is left out: it also counts lost insert races (it moves in
     # step with insert_failed, a few a day, on a nearly empty table).
+    # increase_prometheus, not increase: a node-exporter rollout starts a new series
+    # (new pod label), and VictoriaMetrics' increase() may count a small since-boot
+    # value of a fresh series as growth inside the window.
     - alert: NodeConntrackEarlyDrop
       annotations:
         description: '{{ $labels.instance }} evicted {{ printf "%.0f" $value }} conntrack entries in 10 minutes to make room.'
         summary: Host conntrack table is full and evicting connections.
       expr: |
-        increase(node_nf_conntrack_stat_early_drop{job="node"}[10m]) > 0
+        increase_prometheus(node_nf_conntrack_stat_early_drop{job="node"}[10m]) > 0
       labels:
         team: devops
         severity: critical
@@ -421,7 +424,9 @@ spec:
   # The neighbour (ARP/NDP) table is one per family for the whole node, capped by
   # gc_thresh3 across all network namespaces; past it new neighbours are refused
   # ("neighbour table overflow") and traffic to them drops. The table-wide count and
-  # the overflow counter come from the neigh-stat sidecar of node-exporter.
+  # the overflow counter come from the neigh-stat sidecar of node-exporter. The
+  # count includes permanent entries, which gc_thresh3 does not, so the ratio errs
+  # high; the overflow alert uses increase_prometheus for the reason given above.
   - name: node-neigh.alerts
     rules:
     - alert: NodeNeighTableFilling
@@ -463,7 +468,18 @@ spec:
         description: '{{ $labels.instance }} {{ $labels.family }} neighbour table refused {{ printf "%.0f" $value }} entries in 10 minutes for being full.'
         summary: Host neighbour table is overflowing.
       expr: |
-        increase(node_neigh_table_fulls_total{job="node"}[10m]) > 0
+        increase_prometheus(node_neigh_table_fulls_total{job="node"}[10m]) > 0
       labels:
         team: devops
         severity: critical
+
+    - alert: NodeNeighStatStale
+      annotations:
+        description: '{{ $labels.instance }} neigh-stat sidecar has not refreshed its textfile for {{ $value | humanizeDuration }}; the neighbour table alerts read old values.'
+        summary: Neighbour table metrics are stale.
+      expr: |
+        time() - node_textfile_mtime_seconds{job="node",file=~".*neigh.prom"} > 300
+      for: 5m
+      labels:
+        team: devops
+        severity: warning
