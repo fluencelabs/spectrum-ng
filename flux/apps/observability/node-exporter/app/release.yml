@@ -37,6 +37,11 @@ spec:
       # alerts read the physical NICs, bond0, overlay and storage.
       - --collector.netclass.ignored-devices=^(veth.*|[0-9a-f_]+_[hc]|.*_net1_h)$
       - --collector.netdev.device-exclude=^(veth.*|[0-9a-f_]+_[hc]|.*_net1_h)$
+      # The neighbour table ceiling, for the neigh-table alerts (node_arp_entries
+      # counts the IPv4 side of the table).
+      - --collector.sysctl
+      - --collector.sysctl.include=net.ipv4.neigh.default.gc_thresh3
+      - --collector.sysctl.include=net.ipv6.neigh.default.gc_thresh3
 
     prometheus:
       monitor:

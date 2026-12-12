@@ -417,3 +417,32 @@ spec:
       labels:
         team: devops
         severity: critical
+
+  # The kernel neighbour table (ARP) is capped by gc_thresh3; past it new
+  # neighbours are refused ("neighbour table overflow") and traffic to them drops.
+  # node-exporter counts only the IPv4 side, so the IPv6 (NDP) table is not covered.
+  - name: node-neigh.alerts
+    rules:
+    - alert: NodeNeighTableFilling
+      annotations:
+        description: '{{ $labels.instance }} IPv4 neighbour table is {{ $value | humanizePercentage }} of gc_thresh3.'
+        summary: Host neighbour (ARP) table is filling up.
+      expr: |
+        sum without (device) (node_arp_entries{job="node"})
+          / node_sysctl_net_ipv4_neigh_default_gc_thresh3{job="node"} > 0.75
+      for: 15m
+      labels:
+        team: devops
+        severity: warning
+
+    - alert: NodeNeighTableFull
+      annotations:
+        description: '{{ $labels.instance }} IPv4 neighbour table is {{ $value | humanizePercentage }} of gc_thresh3; new neighbours are about to be refused.'
+        summary: Host neighbour (ARP) table is nearly full.
+      expr: |
+        sum without (device) (node_arp_entries{job="node"})
+          / node_sysctl_net_ipv4_neigh_default_gc_thresh3{job="node"} > 0.9
+      for: 5m
+      labels:
+        team: devops
+        severity: critical
