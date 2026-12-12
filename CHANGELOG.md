@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.58](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.57...v0.3.58) (2026-12-12)
+
+
+### Bug Fixes
+
+* **kube-ovn:** bound goflow2 receive queue and size memory to it ([#568](https://github.com/fluencelabs/spectrum-ng/issues/568)) ([7c6655f](https://github.com/fluencelabs/spectrum-ng/commit/7c6655f6f4849ba2e2ee49b9d5428559b29fdf94))
+
 ## [0.3.57](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.56...v0.3.57) (2026-12-11)
 
 
