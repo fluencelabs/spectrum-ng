@@ -32,7 +32,11 @@ spec:
       - --no-collector.powersupplyclass
       - --no-collector.thermal_zone
       - --no-collector.zfs
-      - --collector.netclass.ignored-devices=^(veth.*)$
+      # The host namespace holds one veth pair end per pod (kube-ovn names them
+      # `<12 hex>_h`, `<5 hex>_<7 hex>_h`, `<8 hex>_net1_h`); keep them out, the
+      # alerts read the physical NICs, bond0, overlay and storage.
+      - --collector.netclass.ignored-devices=^(veth.*|[0-9a-f_]+_[hc]|.*_net1_h)$
+      - --collector.netdev.device-exclude=^(veth.*|[0-9a-f_]+_[hc]|.*_net1_h)$
 
     prometheus:
       monitor:
@@ -45,4 +49,10 @@ spec:
       limits:
         memory: 256M
 
-    hostNetwork: false
+    # The host network namespace, or netdev, netclass and conntrack read the pod's
+    # own eth0 and an empty conntrack table, and every node network alert is blind.
+    # The nodes have no ingress firewall, so listen on the node's InternalIP only,
+    # not on 0.0.0.0 (graph `@cloudless/fluence`, node #1264).
+    hostNetwork: true
+    service:
+      listenOnAllInterfaces: false
