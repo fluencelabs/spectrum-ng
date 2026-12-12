@@ -377,3 +377,43 @@ spec:
       labels:
         team: devops
         severity: warning
+
+  # A full conntrack table drops new connections on the host and, through OVN,
+  # takes the node's pod and tenant networking down with it; the sizing and the
+  # incident behind it live in the graph (`@cloudless/fluence`, nodes #1261, #1264).
+  - name: node-conntrack.alerts
+    rules:
+    - alert: NodeConntrackTableFilling
+      annotations:
+        description: '{{ $labels.instance }} conntrack table is {{ $value | humanizePercentage }} full.'
+        summary: Host conntrack table is filling up.
+      expr: |
+        node_nf_conntrack_entries{job="node"} / node_nf_conntrack_entries_limit{job="node"} > 0.75
+      for: 15m
+      labels:
+        team: devops
+        severity: warning
+
+    - alert: NodeConntrackTableFull
+      annotations:
+        description: '{{ $labels.instance }} conntrack table is {{ $value | humanizePercentage }} full; new connections are about to be dropped.'
+        summary: Host conntrack table is nearly full.
+      expr: |
+        node_nf_conntrack_entries{job="node"} / node_nf_conntrack_entries_limit{job="node"} > 0.9
+      for: 5m
+      labels:
+        team: devops
+        severity: critical
+
+    # early_drop counts entries evicted to make room in a full table. The plain
+    # `drop` counter is left out: it also counts lost insert races (it moves in
+    # step with insert_failed, a few a day, on a nearly empty table).
+    - alert: NodeConntrackEarlyDrop
+      annotations:
+        description: '{{ $labels.instance }} evicted {{ printf "%.0f" $value }} conntrack entries in 10 minutes to make room.'
+        summary: Host conntrack table is full and evicting connections.
+      expr: |
+        increase(node_nf_conntrack_stat_early_drop{job="node"}[10m]) > 0
+      labels:
+        team: devops
+        severity: critical
