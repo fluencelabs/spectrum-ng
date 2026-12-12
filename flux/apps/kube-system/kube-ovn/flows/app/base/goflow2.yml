@@ -162,15 +162,30 @@ metadata:
   labels:
     scrape: "true"
 spec:
+  # Scraped by Alloy (prometheus.operator.servicemonitors, scrape: "true"), which applies
+  # metricRelabelings; vm-operator's ServiceMonitor converter is off.
+  # goflow2_flow_process_nf_templates_total labels `router` with the probe's source address
+  # and port, and netobserv exports from a new ephemeral port each time: one new series per
+  # export, which filled vmsingle (graph @cloudless/fluence, node #7442). Without `router`
+  # its series of one scrape collide, so the metric is dropped whole; no rule reads it.
+  # The other goflow2 metrics carry `router` without a port.
   endpoints:
     - port: metrics-all
       relabelings:
         - targetLabel: probe
           replacement: all
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: goflow2_flow_process_nf_templates_total
+          action: drop
     - port: metrics-syn
       relabelings:
         - targetLabel: probe
           replacement: syn
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: goflow2_flow_process_nf_templates_total
+          action: drop
   namespaceSelector:
     matchNames:
       - kube-system
