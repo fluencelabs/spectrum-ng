@@ -145,6 +145,8 @@ spec:
 
         // Only what the kubernetes-mixin rules and the dashboards read: the
         // kubelet exposes ~3k series per node, mostly operation histograms.
+        // pod_start_duration is read only by the remote kubevirt dashboard
+        // (cozystack kubevirt-control-plane.json, "Pod Start Latency").
         prometheus.relabel "kubelet" {
           rule {
             source_labels = ["__name__"]
