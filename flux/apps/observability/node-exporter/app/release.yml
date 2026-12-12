@@ -37,11 +37,11 @@ spec:
       # alerts read the physical NICs, bond0, overlay and storage.
       - --collector.netclass.ignored-devices=^(veth.*|[0-9a-f_]+_[hc]|.*_net1_h)$
       - --collector.netdev.device-exclude=^(veth.*|[0-9a-f_]+_[hc]|.*_net1_h)$
-      # The neighbour table ceiling, for the neigh-table alerts (node_arp_entries
-      # counts the IPv4 side of the table).
+      # The neighbour table ceilings, for the neigh-table alerts.
       - --collector.sysctl
       - --collector.sysctl.include=net.ipv4.neigh.default.gc_thresh3
       - --collector.sysctl.include=net.ipv6.neigh.default.gc_thresh3
+      - --collector.textfile.directory=/run/textfile
 
     prometheus:
       monitor:
@@ -61,3 +61,52 @@ spec:
     hostNetwork: true
     service:
       listenOnAllInterfaces: false
+
+    # The kernel keeps one neighbour table per family for the whole node, and
+    # gc_thresh3 caps the entries of every network namespace together; node_arp_entries
+    # lists only the host namespace's own neighbours (a handful against hundreds held
+    # for pods), and nothing in node-exporter reads NDP. The table-wide count and the
+    # overflow counter live in /proc/net/stat/{arp,ndisc}_cache: `entries` (hex) on
+    # every row, `table_fulls` per CPU row. This sidecar shares the host network
+    # namespace and turns them into a textfile for the collector above.
+    sidecars:
+      - name: neigh-stat
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            set -eu
+            out=/run/textfile/neigh.prom
+            while :; do
+              ent=""; ful=""
+              for t in ipv4:arp_cache ipv6:ndisc_cache; do
+                fam=${t%%:*}; entries=0; fulls=0
+                while read -r e _ _ _ _ _ _ _ _ _ _ _ f; do
+                  [ "$e" = entries ] && continue
+                  entries=$((0x$e)); fulls=$((fulls + 0x$f))
+                done < /proc/net/stat/${t#*:}
+                ent="${ent}node_neigh_table_entries{family=\"$fam\"} $entries
+            "
+                ful="${ful}node_neigh_table_fulls_total{family=\"$fam\"} $fulls
+            "
+              done
+              {
+                echo "# HELP node_neigh_table_entries Entries in the kernel neighbour table, all network namespaces of the node."
+                echo "# TYPE node_neigh_table_entries gauge"
+                printf %s "$ent"
+                echo "# HELP node_neigh_table_fulls_total Times the kernel neighbour table refused an entry for being full."
+                echo "# TYPE node_neigh_table_fulls_total counter"
+                printf %s "$ful"
+              } > "$out.tmp"
+              mv "$out.tmp" "$out"
+              sleep 30
+            done
+        resources:
+          requests:
+            cpu: 1m
+            memory: 4M
+          limits:
+            memory: 16M
+    sidecarVolumeMount:
+      - name: textfile
+        mountPath: /run/textfile
+        readOnly: false
