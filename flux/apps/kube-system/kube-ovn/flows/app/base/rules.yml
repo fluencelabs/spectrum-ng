@@ -37,3 +37,29 @@ spec:
               DaemonSet is down, the ServiceMonitor is not matched, or the
               collector container never started. `kubectl -n kube-system get
               ds goflow2` first.
+
+        # goflow2's receive queue is bounded (queue_size); a probe burst larger than it is
+        # dropped and counted here (graph @cloudless/fluence, node #7395). The counter series
+        # appears on the first drop, which increase() may not count: the second arm catches a
+        # series younger than the window.
+        - alert: FlowCollectorDroppingPackets
+          expr: |
+            sum by (probe, instance) (increase(goflow2_flow_dropped_packets_total[10m])) > 0
+            or
+            sum by (probe, instance) (
+              goflow2_flow_dropped_packets_total
+              unless goflow2_flow_dropped_packets_total offset 10m
+            ) > 0
+          labels:
+            team: devops
+            severity: warning
+            component: flow-observability
+          annotations:
+            summary: "goflow2 {{ $labels.probe }} is dropping flow records"
+            description: >-
+              goflow2 on {{ $labels.instance }} dropped {{ $value | humanize }} IPFIX
+              packets of the {{ $labels.probe }} probe in 10 minutes: a probe burst
+              outgrew the receive queue, and those flow records are lost. Compare
+              `ebpf_agent_buffer_size{name="flowmap"}` of netobserv-ebpf-{{ $labels.probe }}
+              with queue_size in the goflow2 DaemonSet; raise queue_size and the
+              memory limit together (~9.3 KiB per queued packet).

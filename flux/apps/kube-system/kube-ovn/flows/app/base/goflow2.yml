@@ -72,10 +72,15 @@ spec:
           # two writes, so concurrent workers (two by default) fuse two records on one line
           # and leave an empty one, which neither the flow journal nor the detector rules
           # parse (graph @cloudless/fluence, node #7363). Upstream fix unreleased in v2.2.7
-          # (netsampler/goflow2#526). The probes send tens of packets a second on stage; a
-          # backlog waits in the 1M-packet receive queue; beyond it packets are dropped.
+          # (netsampler/goflow2#526).
+          # Memory follows the probe's burst, not the worker: every CACHE_ACTIVE_TIMEOUT the
+          # probe sends its whole flow map at once, one ~107-byte datagram per flow, and each
+          # queued datagram pins a 9000-byte receive buffer (~9.3 KiB), so a 20k-flow burst
+          # holds ~190 MiB. queue_size caps that at ~300 MiB; datagrams beyond it are dropped
+          # and counted (FlowCollectorDroppingPackets). GOMEMLIMIT keeps the GC from doubling
+          # the heap above the queue (graph @cloudless/fluence, node #7395).
           args:
-            - -listen=netflow://127.0.0.1:4740?workers=1
+            - -listen=netflow://127.0.0.1:4740?workers=1&queue_size=32768
             - -format=json
             - -transport=file
             - -addr=:4792
@@ -87,20 +92,25 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+          env:
+            - name: GOMEMLIMIT
+              value: 400MiB
           volumeMounts:
             - name: mapping
               mountPath: /etc/goflow2
+          # Limit: full queue (~300 MiB) + runtime under GOMEMLIMIT. Request: mean working set
+          # on fra-flix-01 (130-200 MiB).
           resources:
             requests:
               cpu: 20m
-              memory: 64Mi
+              memory: 192Mi
             limits:
-              memory: 256Mi
+              memory: 512Mi
         - name: all
           image: docker.io/netsampler/goflow2:v2.2.7
           args:
-            # One decode worker, as in syn above.
-            - -listen=netflow://127.0.0.1:4741?workers=1
+            # One decode worker and a bounded queue, as in syn above.
+            - -listen=netflow://127.0.0.1:4741?workers=1&queue_size=32768
             - -format=json
             - -transport=file
             - -addr=:4791
@@ -112,15 +122,18 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+          env:
+            - name: GOMEMLIMIT
+              value: 400MiB
           volumeMounts:
             - name: mapping
               mountPath: /etc/goflow2
           resources:
             requests:
               cpu: 20m
-              memory: 64Mi
+              memory: 192Mi
             limits:
-              memory: 256Mi
+              memory: 512Mi
       volumes:
         - name: mapping
           configMap:
