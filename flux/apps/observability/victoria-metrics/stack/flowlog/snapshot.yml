@@ -21,7 +21,8 @@
 # fails the Job (KubeJobFailed). When vmsingle is not receiving data it cannot
 # record kube_job_failed either, so KubeJobFailed fires late or never; that case
 # is MetricCollectionDown's and MetricStoreDiskFillingUp's (../alerting), and the
-# failed Jobs show in `kubectl -n observability get jobs` for an hour
+# failed Jobs show in `kubectl -n observability get jobs`: the last three
+# (failedJobsHistoryLimit), each for at most an hour after it finished
 # (ttlSecondsAfterFinished). Each curl retries a few times; the Job itself is
 # not retried (backoffLimit: 0), the next run is 5 minutes away.
 # activeDeadlineSeconds covers the worst case of those curl retries
