@@ -45,18 +45,20 @@ spec:
           pull_frequency = "15m"
         }
         
-        // cAdvisor, scraped from each kubelet directly rather than through the
-        // k8s.cadvisor module. The module goes via the apiserver node proxy,
-        // which needs nodes/proxy; the Alloy chart dropped that rule upstream
-        // (it also lets the holder exec into pods through the kubelet), so the
-        // module only gets 403 since alloy-operator 0.8.0. A direct kubelet
-        // scrape is authorized by nodes/metrics, which the chart does grant.
-        discovery.kubernetes "cadvisor" {
+        // cAdvisor and kubelet, scraped from each kubelet directly rather than
+        // through the k8s.cadvisor and k8s.kubelet modules. The modules go via
+        // the apiserver node proxy, which needs nodes/proxy; the Alloy chart
+        // dropped that rule upstream (it also lets the holder exec into pods
+        // through the kubelet), so the modules only get 403 since
+        // alloy-operator 0.8.0. A direct kubelet scrape is authorized by
+        // nodes/metrics, which the chart does grant
+        // (graph @cloudless/fluence, node #7443).
+        discovery.kubernetes "kubelet" {
           role = "node"
         }
 
         discovery.relabel "cadvisor" {
-          targets = discovery.kubernetes.cadvisor.targets
+          targets = discovery.kubernetes.kubelet.targets
 
           rule {
             source_labels = ["__meta_kubernetes_node_name"]
@@ -113,6 +115,46 @@ spec:
           forward_to = [prometheus.relabel.relable.receiver]
         }
         
+        discovery.relabel "kubelet" {
+          targets = discovery.kubernetes.kubelet.targets
+
+          rule {
+            source_labels = ["__meta_kubernetes_node_name"]
+            target_label  = "node"
+          }
+          rule {
+            target_label = "source"
+            replacement  = "kubernetes"
+          }
+        }
+
+        // job="kubelet" is what the kubernetes-mixin rules select on.
+        prometheus.scrape "kubelet" {
+          targets           = discovery.relabel.kubelet.output
+          job_name          = "kubelet"
+          scheme            = "https"
+          scrape_interval   = "60s"
+          bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+
+          tls_config {
+            insecure_skip_verify = true
+          }
+
+          forward_to = [prometheus.relabel.kubelet.receiver]
+        }
+
+        // Only what the kubernetes-mixin rules and the dashboards read: the
+        // kubelet exposes ~3k series per node, mostly operation histograms.
+        prometheus.relabel "kubelet" {
+          rule {
+            source_labels = ["__name__"]
+            regex         = "up|kubelet_(volume_stats_(available_bytes|capacity_bytes|used_bytes|inodes|inodes_free|inodes_used)|running_pods|node_name|evictions|pleg_relist_duration_seconds_bucket|pod_worker_duration_seconds_bucket|pod_start_duration_seconds_bucket|certificate_manager_(client|server)_ttl_seconds|certificate_manager_client_expiration_renew_errors|server_expiration_renew_errors)"
+            action        = "keep"
+          }
+
+          forward_to = [prometheus.relabel.relable.receiver]
+        }
+
         k8s.resources "scrape" {
           forward_to = [prometheus.relabel.relable.receiver]
         }
@@ -126,10 +168,6 @@ spec:
         }
         
         k8s.kube_dns "scrape" {
-          forward_to = [prometheus.relabel.relable.receiver]
-        }
-        
-        k8s.kubelet "scrape" {
           forward_to = [prometheus.relabel.relable.receiver]
         }
 
