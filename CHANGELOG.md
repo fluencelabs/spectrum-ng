@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.59](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.58...v0.3.59) (2026-12-12)
+
+
+### Bug Fixes
+
+* **victoria-metrics:** 30Gi vmsingle, drop goflow2 port-labelled series, store disk alerts ([#570](https://github.com/fluencelabs/spectrum-ng/issues/570)) ([99fb1c4](https://github.com/fluencelabs/spectrum-ng/commit/99fb1c45052843719a928bdee8eda1638f1443e8))
+
 ## [0.3.58](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.57...v0.3.58) (2026-12-12)
 
 
