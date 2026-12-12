@@ -8,5 +8,10 @@ spec:
     accessModes: [ReadWriteOnce]
     resources:
       requests:
-        storage: 10Gi
+        # 10Gi filled on fra-flix-01 and put the store in read-only mode; the PVCs on
+        # fra-flix-01 and poz-bey-c01 were expanded to 30Gi by hand, and the operator
+        # refuses to shrink a PVC, so the request follows them. Smaller clusters' PVCs
+        # grow to this on rollout (lvm-thin-r1 allows expansion)
+        # (graph @cloudless/fluence, node #7440).
+        storage: 30Gi
     storageClassName: lvm-thin-r1

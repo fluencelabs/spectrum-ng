@@ -1,0 +1,229 @@
+# Disk of the metric and log stores. vmsingle `stack` filled its volume on fra-flix-01 and
+# went read-only with nothing to say so in advance; free space crossed 20% five days
+# before (graph @cloudless/fluence, node #7440). The operator creates a VMServiceScrape
+# for every VMSingle and VLSingle, so vmagent `stack` scrapes them with job=<service>.
+#
+# No rule on vm_storage_is_read_only: the only metric store is vmsingle `stack` itself,
+# which rejects every write while read-only, so the 1 never lands while it matters.
+# What fires then is MetricCollectionDown (pipeline-health.yml), on absence.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: store-disk
+spec:
+  groups:
+    - name: store-disk
+      interval: 1m
+      rules:
+        # Free space over the space VictoriaMetrics can use (free + its data), the same
+        # ratio as upstream's DiskRunsOutOfSpace.
+        - alert: MetricStoreDiskFillingUp
+          expr: |
+            sum by (job, instance) (vm_free_disk_space_bytes)
+              / on (job, instance)
+            (
+              sum by (job, instance) (vm_free_disk_space_bytes)
+              + on (job, instance)
+              sum by (job, instance) (vm_data_size_bytes)
+            )
+            < 0.2
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: store-disk
+          annotations:
+            summary: "{{ $labels.job }} has {{ $value | humanizePercentage }} of its disk free"
+            description: >-
+              VictoriaMetrics {{ $labels.job }} keeps {{ $value | humanizePercentage }}
+              of its volume free. At vm_free_disk_space_limit_bytes it turns
+              read-only: scraped samples and recording rules stop landing, and
+              every alert built on them goes quiet. Look for series churn first
+              (`sort_desc(sum by (__name__) (count_over_time({__name__!=""}[1h])))`
+              or vmsingle's /api/v1/status/tsdb); if growth is real, grow the
+              PVC (observability/victoria-metrics/stack/vmsingle.yml) — the
+              operator never shrinks it back.
+
+        # VictoriaLogs evicts its oldest per-day partitions while their size (indexdb +
+        # small + big parts, summed below the same way; vl_data_size_bytes adds in-memory
+        # parts) exceeds retentionMaxDiskSpaceUsageBytes; both VLSingles set it so that less than 20%
+        # stays free once reached, so at the ceiling low free space is their normal
+        # state. The volume is at risk before the ceiling only when it would fill first:
+        # free space smaller than the room left under the ceiling. vl_max_disk_space_usage_bytes
+        # is not exported when no ceiling is set; such a store is held to the 20% alone.
+        # VictoriaLogs v1.55.0, lib/logstorage/storage.go (watchMaxDiskSpaceUsage),
+        # app/vlstorage/main.go.
+        - alert: LogStoreDiskFillingUp
+          expr: |
+            (
+              sum by (job, instance) (vl_free_disk_space_bytes)
+                / on (job, instance)
+              sum by (job, instance) (vl_total_disk_space_bytes)
+              < 0.2
+            )
+            and on (job, instance)
+            (
+              sum by (job, instance) (vl_free_disk_space_bytes)
+                < on (job, instance)
+              (
+                max by (job, instance) (vl_max_disk_space_usage_bytes)
+                - on (job, instance)
+                (
+                  sum by (job, instance) (vl_compressed_data_size_bytes{type=~"storage/(small|big)"})
+                  + on (job, instance)
+                  sum by (job, instance) (vl_data_size_bytes{type="indexdb"})
+                )
+              )
+              or on (job, instance)
+              (
+                sum by (job, instance) (vl_free_disk_space_bytes)
+                unless on (job, instance)
+                vl_max_disk_space_usage_bytes
+              )
+            )
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: store-disk
+          annotations:
+            summary: "{{ $labels.job }} has {{ $value | humanizePercentage }} of its disk free and will fill before its ceiling"
+            description: >-
+              VictoriaLogs {{ $labels.job }} keeps {{ $value | humanizePercentage }}
+              of its volume free, less than the room still left under
+              retentionMaxDiskSpaceUsageBytes (or it has no ceiling): the volume
+              fills before eviction starts, and the store turns read-only. Lower
+              the ceiling or grow the PVC (its VLSingle under
+              observability/victoria-metrics/stack).
+
+        # The ceiling never evicts the two newest per-day partitions: when they alone
+        # outgrow it (a tenant flooding guest-console-log), their size stays above the
+        # ceiling and the volume keeps filling, which LogStoreDiskFillingUp cannot see
+        # (the room under the ceiling is negative). Eviction runs every 10s, so above
+        # the ceiling for 10m is not transient; on 2026-12-05..12 no store was above it
+        # for 10m on stage, testnet, fra or poz (poz vlsingle-stack peaked at 99.99%).
+        - alert: LogStoreOverCeiling
+          expr: |
+            (
+              sum by (job, instance) (vl_compressed_data_size_bytes{type=~"storage/(small|big)"})
+              + on (job, instance)
+              sum by (job, instance) (vl_data_size_bytes{type="indexdb"})
+            )
+            / on (job, instance)
+            max by (job, instance) (vl_max_disk_space_usage_bytes)
+            > 1
+          for: 10m
+          labels:
+            team: devops
+            severity: warning
+            component: store-disk
+          annotations:
+            summary: "{{ $labels.job }} holds {{ $value | humanizePercentage }} of its disk ceiling and eviction cannot bring it down"
+            description: >-
+              VictoriaLogs {{ $labels.job }} has been above
+              retentionMaxDiskSpaceUsageBytes for 10 minutes: the two newest
+              days, which are never evicted, outgrow the ceiling, and the volume
+              fills at the pace of the writes. Find the stream that floods
+              (`_time:1h | stats by (_stream) count() as n | sort by (n desc) |
+              limit 10`); LogStoreDiskNearlyFull follows below 5% free.
+
+        # The same flood once less than 5% of the volume is left. Not a bare 5% floor:
+        # the flowlog store sits at ~3% free once at its ceiling (45GiB of 50Gi) and
+        # would fire for good. Critical: eviction cannot help and the store turns
+        # read-only next, at the flood's pace; LogStoreReadOnly comes too late to save
+        # the logs.
+        - alert: LogStoreDiskNearlyFull
+          expr: |
+            (
+              sum by (job, instance) (vl_free_disk_space_bytes)
+                / on (job, instance)
+              sum by (job, instance) (vl_total_disk_space_bytes)
+              < 0.05
+            )
+            and on (job, instance)
+            (
+              (
+                sum by (job, instance) (vl_compressed_data_size_bytes{type=~"storage/(small|big)"})
+                + on (job, instance)
+                sum by (job, instance) (vl_data_size_bytes{type="indexdb"})
+              )
+              > on (job, instance)
+              max by (job, instance) (vl_max_disk_space_usage_bytes)
+              or on (job, instance)
+              (
+                sum by (job, instance) (vl_free_disk_space_bytes)
+                unless on (job, instance)
+                vl_max_disk_space_usage_bytes
+              )
+            )
+          for: 10m
+          labels:
+            team: devops
+            severity: critical
+            component: store-disk
+          annotations:
+            summary: "{{ $labels.job }} has {{ $value | humanizePercentage }} of its disk free and eviction cannot keep up"
+            description: >-
+              VictoriaLogs {{ $labels.job }} keeps {{ $value | humanizePercentage }}
+              of its volume free while its partitions stay above
+              retentionMaxDiskSpaceUsageBytes (or it has no ceiling): the two
+              newest days, which are never evicted, outgrow the ceiling. Find
+              the stream that floods (`_time:1h | stats by (_stream) count() as
+              n | sort by (n desc) | limit 10`); then free space or grow the PVC
+              before the store turns read-only.
+
+        # VictoriaLogs metrics land in vmsingle, so this one is seen while it lasts.
+        - alert: LogStoreReadOnly
+          expr: max by (job, instance) (vl_storage_is_read_only) == 1
+          for: 5m
+          labels:
+            team: devops
+            severity: critical
+            component: store-disk
+          annotations:
+            summary: "{{ $labels.job }} is read-only"
+            description: >-
+              VictoriaLogs {{ $labels.job }} has run out of free disk space and
+              rejects every write: logs (and the alerts of vmalert `stack-logs`
+              built on them) are lost until space is freed. Free space and the
+              ceiling: `vl_free_disk_space_bytes`, `vl_max_disk_space_usage_bytes`.
+
+        # Every rule above returns nothing when one of its inputs is missing, which reads
+        # as health. A store that is scraped (up == 1) but lacks an input — a renamed
+        # metric after an upgrade — fires here instead. A store not scraped at all is
+        # MetricCollectionDown's (vmsingle) or FlowJournalNotScraped's (flowlog); the
+        # ceiling is optional and not required.
+        - alert: StoreDiskMetricsMissing
+          expr: |
+            max by (job, instance) (up{job=~"vlsingle-.*"}) == 1
+            unless on (job, instance)
+            (
+              vl_free_disk_space_bytes
+              and on (job, instance) vl_total_disk_space_bytes
+              and on (job, instance) vl_storage_is_read_only
+              and on (job, instance) vl_data_size_bytes{type="indexdb"}
+              and on (job, instance) vl_compressed_data_size_bytes{type="storage/small"}
+              and on (job, instance) vl_compressed_data_size_bytes{type="storage/big"}
+            )
+            or
+            max by (job, instance) (up{job=~"vmsingle-.*"}) == 1
+            unless on (job, instance)
+            (
+              vm_free_disk_space_bytes
+              and on (job, instance) vm_data_size_bytes
+            )
+          for: 30m
+          labels:
+            team: devops
+            severity: warning
+            component: store-disk
+          annotations:
+            summary: "{{ $labels.job }} is scraped but its disk metrics are missing"
+            description: >-
+              {{ $labels.job }} answers scrapes, yet a series the store-disk rules
+              read is absent, so they cannot fire for it. Compare its /metrics
+              with the inputs in observability/victoria-metrics/stack/alerting/store-disk.yml
+              (vl_free_disk_space_bytes, vl_total_disk_space_bytes,
+              vl_storage_is_read_only, vl_data_size_bytes{type="indexdb"},
+              vl_compressed_data_size_bytes{type="storage/small|big"};
+              vm_free_disk_space_bytes, vm_data_size_bytes) and rework the rules.

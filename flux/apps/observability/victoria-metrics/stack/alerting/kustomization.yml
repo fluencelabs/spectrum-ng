@@ -6,3 +6,4 @@ resources:
   - deadmanswitch.yml
   - pipeline-health.yml
   - flowlog.yml
+  - store-disk.yml

@@ -16,11 +16,17 @@
 #   TenantVmVerticalScan thresholds, so a scan slower than the alerts still
 #   leaves a line; a busy client that crosses it costs one line, not a page.
 #
-# No VMs at all is a valid answer and writes nothing; a failed query or write
-# fails the Job (KubeJobFailed). Each curl retries a few times; the Job itself
-# is not retried (backoffLimit: 0), the next run is 5 minutes away.
+# No VMs at all is a valid answer and writes nothing; a failed query or write,
+# or an empty mapping while tenant VMs run or vmsingle is not receiving data,
+# fails the Job (KubeJobFailed). When vmsingle is not receiving data it cannot
+# record kube_job_failed either, so KubeJobFailed fires late or never; that case
+# is MetricCollectionDown's and MetricStoreDiskFillingUp's (../alerting), and the
+# failed Jobs show in `kubectl -n observability get jobs`: the last three
+# (failedJobsHistoryLimit), each for at most an hour after it finished
+# (ttlSecondsAfterFinished). Each curl retries a few times; the Job itself is
+# not retried (backoffLimit: 0), the next run is 5 minutes away.
 # activeDeadlineSeconds covers the worst case of those curl retries
-# (3 queries x 34s + the write 95s) and stays under the schedule.
+# (4 queries x 34s + the write 95s) and stays under the schedule.
 #
 # Flux substitutes `${...}` in this file: keep that form out of the script.
 apiVersion: batch/v1
@@ -83,6 +89,20 @@ spec:
                       || { echo "vmsingle did not answer $2: $(head -c 300 /tmp/resp.json)"; exit 1; }
                   }
                   q iface 'tenant:vm_iface'
+                  # An empty mapping is an answer only if vmsingle is fresh and no VM
+                  # runs; otherwise the journal fills with veths nothing maps to
+                  # (graph @cloudless/fluence, node #7441). Empty result: no sample of
+                  # `up` in the last 5 minutes, the store is not receiving data.
+                  if [ "$(jq length /tmp/iface.json)" = 0 ]; then
+                    q running '(count(tenant:vm_running) or vector(0))
+                      and on () (time() - max(timestamp(up)) < 300)'
+                    running=$(jq -r '.[0].value[1] // "stale"' /tmp/running.json)
+                    case "$running" in
+                      0) ;;
+                      stale) echo "tenant:vm_iface is empty and vmsingle has no fresh samples"; exit 1 ;;
+                      *) echo "tenant:vm_iface is empty while $running tenant VMs run"; exit 1 ;;
+                    esac
+                  fi
                   q peers 'max_over_time(tenant:vm_flows_out_peers:1m[5m]) > 50'
                   q ports 'max_over_time(tenant:vm_flows_out_ports:1m[5m]) > 50'
                   jq -nc --slurpfile i /tmp/iface.json --slurpfile p /tmp/peers.json \
