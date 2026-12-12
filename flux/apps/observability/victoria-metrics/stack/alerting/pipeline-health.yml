@@ -154,3 +154,48 @@ spec:
               return nothing, and go green. This one is armed on absence
               instead, because that is the only shape that survives the
               collector disappearing.
+
+        # Alloy, not vmagent, scrapes the kubelets, so ScrapesFailing never
+        # sees them (graph @cloudless/fluence, node #7443).
+        - alert: KubeletScrapeFailing
+          expr: max by (job, node) (up{job=~"kubelet|integrations/kubernetes/cadvisor"}) == 0
+          for: 15m
+          labels:
+            team: devops
+            severity: warning
+            component: scraping
+          annotations:
+            summary: "Alloy cannot scrape {{ $labels.job }} on {{ $labels.node }}"
+            description: >-
+              The kubelet target is down, so the kubelet_volume_stats_* (PVC
+              filling up) or container_* series behind it stop arriving and
+              the alerts over them return nothing, which reads as health.
+              Check lastError of prometheus.scrape.kubelet or
+              prometheus.scrape.cadvisor in the alloy-metrics UI
+              (alloy-metrics-0:12345). A 403 means the alloy-metrics
+              ServiceAccount lost nodes/metrics, or the scrape went back to
+              the apiserver node proxy, which needs nodes/proxy.
+
+        - alert: KubeletScrapeMissing
+          expr: |
+            (
+              label_replace(count(kube_node_info{job="kube-state-metrics"}) > 0, "job", "kubelet", "", "")
+              or
+              label_replace(count(kube_node_info{job="kube-state-metrics"}) > 0, "job", "integrations/kubernetes/cadvisor", "", "")
+            )
+            unless on (job)
+            count by (job) (up{job=~"kubelet|integrations/kubernetes/cadvisor"})
+          for: 15m
+          labels:
+            team: devops
+            severity: warning
+            component: scraping
+          annotations:
+            summary: "No {{ $labels.job }} scrape target while nodes exist"
+            description: >-
+              Nodes exist but no up series carries job {{ $labels.job }}: Alloy
+              scrapes no kubelet under that job at all, and KubeletScrapeFailing
+              cannot fire over targets that do not exist. Check that
+              alloy-metrics-0 runs, that its config still has the
+              prometheus.scrape block with this job_name, and its node
+              discovery (get/list/watch nodes) in the alloy-metrics UI.
