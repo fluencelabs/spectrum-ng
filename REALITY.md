@@ -11,6 +11,7 @@ The rows were proposed by an iskronify pass from the code and the graph; the age
 | A cluster manifest builds | the overlay render of the current tree | `kubectl kustomize clusters/<cluster>` — exit 0; falsifier — a render error | agent |
 | A release is published | a tag on origin | `git ls-remote origin refs/tags/vX.Y.Z` — non-empty | agent |
 | A PR is merged, CI is green | the PR on GitHub | `gh pr view <n> --json state`; `gh pr checks <n>` | agent |
+| The CVE Dashboard is refreshed | GitHub issue #355 and its linked CVE scan run | Read the issue body: the report timestamp and run URL must identify the new scan; inspect that run's conclusion and reported coverage. Falsifier: the old report, a failed render, or no successfully scanned images | agent |
 | Content of a doc, norm, README | the text itself in `main` | `git show origin/main:<path>` | agent |
 
 **Ceiling**: past cluster state and "what runs where" without access to the cluster — inference only (the `gotk_resource_info` metric, an operator's word); behaviour on testnet and mainnet without access through beam-agent — `provisional`, not "verified"; behaviour of the private registry `containers.cloudless.dev` without credentials.
