@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.60](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.59...v0.3.60) (2026-12-13)
+
+
+### Features
+
+* **node-exporter:** alert on a filling or overflowing neighbour table ([#577](https://github.com/fluencelabs/spectrum-ng/issues/577)) ([e3f80d1](https://github.com/fluencelabs/spectrum-ng/commit/e3f80d15dd1ca110d462e7a008be4a84963b2c46))
+
+
+### Bug Fixes
+
+* **alloy:** scrape the kubelet directly so volume stats reach the PVC alerts ([#572](https://github.com/fluencelabs/spectrum-ng/issues/572)) ([98befb2](https://github.com/fluencelabs/spectrum-ng/commit/98befb25ca2e651f093e3c74a454e2860de8b9e7))
+* **kube-state-metrics:** select node-exporter series by job="node" in node recording rules ([#576](https://github.com/fluencelabs/spectrum-ng/issues/576)) ([d87072e](https://github.com/fluencelabs/spectrum-ng/commit/d87072e3ca550a34910d3646dc701563def203c2))
+* **node-exporter:** read the host network namespace so conntrack and NIC alerts see the node ([#575](https://github.com/fluencelabs/spectrum-ng/issues/575)) ([3af9f36](https://github.com/fluencelabs/spectrum-ng/commit/3af9f36574c53033e8b67c45fd1b0ea52a11926a))
+* Update alpine/k8s Docker tag to v1.37.4 ([#578](https://github.com/fluencelabs/spectrum-ng/issues/578)) ([9208a70](https://github.com/fluencelabs/spectrum-ng/commit/9208a704f74f0acc930ac6dcbdb72956662bba0f))
+* Update ghcr.io/netbirdio/netbird Docker tag to v0.85.1 ([#574](https://github.com/fluencelabs/spectrum-ng/issues/574)) ([7d79767](https://github.com/fluencelabs/spectrum-ng/commit/7d79767377ad48268154fe79246a7f28e11c99e9))
+
 ## [0.3.59](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.58...v0.3.59) (2026-12-12)
 
 
