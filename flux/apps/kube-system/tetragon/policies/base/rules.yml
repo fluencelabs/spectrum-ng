@@ -155,7 +155,8 @@ spec:
               policy.
 
         # Match the entire args array for host init's kube-ovn veth lookups
-        # (graph @cloudless/fluence, node #2722). LogsQL fields: #7599.
+        # and the Grafana pod's MPTCP requests (graph @cloudless/fluence,
+        # node #2722). LogsQL fields: #7599.
         - alert: KernelModuleLoaded
           expr: >-
             _time:15m AND namespace:kube-system AND container:export-stdout
@@ -164,6 +165,14 @@ spec:
             AND process_kprobe.process.binary:="/usr/bin/init"
             AND process_kprobe.process.pid:="1"
             AND process_kprobe.args:~`^\[\{"string_arg":"(netdev-)?[0-9a-f]{12}_[ch]"\}\]$`)
+            AND -(process_kprobe.function_name:="security_kernel_module_request"
+            AND process_kprobe.process.pod.namespace:="observability"
+            AND process_kprobe.process.pod.workload_kind:="Deployment"
+            AND process_kprobe.process.pod.workload:="grafana-deployment"
+            AND ((process_kprobe.process.pod.container.name:="grafana" AND process_kprobe.process.binary:="/usr/share/grafana/bin/grafana")
+            OR (process_kprobe.process.pod.container.name:="netbird" AND process_kprobe.process.binary:="/usr/local/bin/netbird"))
+            AND (process_kprobe.args:=`[{"string_arg":"net-pf-2-proto-262"}]`
+            OR process_kprobe.args:=`[{"string_arg":"net-pf-2-proto-262-type-1"}]`))
             | rename process_kprobe.function_name as hook, process_kprobe.process.binary as binary, node_name as node
             | stats by (node, hook, binary) count() as hits
           for: 0m
