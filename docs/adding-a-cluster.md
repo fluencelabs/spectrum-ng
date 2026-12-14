@@ -25,6 +25,10 @@ There are two flavours of "add a cluster":
 - **(B) A brand-new network** (e.g. `foonet`) — additionally create the git overlays
   (see [§5](#5-new-network-extra-git-changes)).
 
+**Mainnet:** Verify an overlay MTU of 9000 on every node before beam
+bootstraps Flux. The mainnet crd-operator overlay sets private subnet MTU
+to 8900 (graph `@cloudless/fluence`, node #7711).
+
 All per-cluster configuration is injected out-of-band through **three substitution
 sources** plus a handful of **standalone secrets**. None of these live in git.
 

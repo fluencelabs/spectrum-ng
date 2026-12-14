@@ -10,6 +10,9 @@ spec:
     namespace: fluence
   values:
     controller:
+      config:
+        # Requires a 9000-byte overlay. Roll back by setting "1400" explicitly (graph `@cloudless/fluence`, node #7711).
+        LTM_CRD_CTRL__PRIVATE_NETWORK__MTU: "8900"
       image:
         repository: "containers.cloudless.dev/release/crd-controller"
         tag: "0.12.0"
