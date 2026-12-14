@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.63](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.62...v0.3.63) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tetragon:** exclude Grafana pod MPTCP probes from module alerts ([#584](https://github.com/fluencelabs/spectrum-ng/issues/584)) ([1ecc0f7](https://github.com/fluencelabs/spectrum-ng/commit/1ecc0f78ac8e2e375608209ee3113601add4b27e))
+
 ## [0.3.62](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.61...v0.3.62) (2026-12-14)
 
 
