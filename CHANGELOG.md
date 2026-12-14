@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.62](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.61...v0.3.62) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tetragon:** exclude host init veth lookups from KernelModuleLoaded ([#582](https://github.com/fluencelabs/spectrum-ng/issues/582)) ([692d9f1](https://github.com/fluencelabs/spectrum-ng/commit/692d9f15f2e060e14b5fc1000aceffcb0bfa7642))
+
 ## [0.3.61](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.60...v0.3.61) (2026-12-14)
 
 
