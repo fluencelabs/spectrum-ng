@@ -37,3 +37,5 @@ spec:
         # PVC with the desired accessModes/storageClass.
         - VolumesUpdateStrategy
         - VolumeMigration
+        # Allow GuestDefinition hooks (graph `@cloudless/fluence`, node #7715).
+        - Plugins
