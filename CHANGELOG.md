@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.61](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.60...v0.3.61) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ci:** restore CVE scan with flate 0.8.2 ([#580](https://github.com/fluencelabs/spectrum-ng/issues/580)) ([5413600](https://github.com/fluencelabs/spectrum-ng/commit/5413600fccdc26ff1f76e4d2d60a31b17304cf87))
+* **kube-system:** pin Multus release with conflist DEL fix ([#579](https://github.com/fluencelabs/spectrum-ng/issues/579)) ([4593e74](https://github.com/fluencelabs/spectrum-ng/commit/4593e744d284f508e5e312eda1858a0f32fa452c))
+
 ## [0.3.60](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.59...v0.3.60) (2026-12-13)
 
 
