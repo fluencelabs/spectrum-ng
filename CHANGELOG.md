@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.63](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.62...v0.3.63) (2026-12-19)
+
+
+### Features
+
+* **kubevirt:** enable the Plugins feature gate ([#588](https://github.com/fluencelabs/spectrum-ng/issues/588)) ([d9d0d9d](https://github.com/fluencelabs/spectrum-ng/commit/d9d0d9d2a1fec1fe1625d6ff4126cccf3b861e59))
+
+
+### Bug Fixes
+
+* **tetragon:** exclude Grafana pod MPTCP probes from module alerts ([#584](https://github.com/fluencelabs/spectrum-ng/issues/584)) ([1ecc0f7](https://github.com/fluencelabs/spectrum-ng/commit/1ecc0f78ac8e2e375608209ee3113601add4b27e))
+* **tetragon:** exclude lvm device-mapper autoload noise from KernelModuleLoaded ([#592](https://github.com/fluencelabs/spectrum-ng/issues/592)) ([ff437f0](https://github.com/fluencelabs/spectrum-ng/commit/ff437f01e8f0e2421364085df3d7cb020ddfb4f0))
+* Update docker.io/library/alpine:3.25 Docker digest to deacde4 ([#590](https://github.com/fluencelabs/spectrum-ng/issues/590)) ([40acb6e](https://github.com/fluencelabs/spectrum-ng/commit/40acb6e819ed1bf1ca6e2abf9463141ac48f0b3c))
+* Update docker.io/tremolosecurity/kube-oidc-proxy:1.0.14 Docker digest to a5f41d3 ([#591](https://github.com/fluencelabs/spectrum-ng/issues/591)) ([ab060c6](https://github.com/fluencelabs/spectrum-ng/commit/ab060c650df634d0500b9e0de7c4b7ed141f1f33))
+* Update ghcr.io/grafana/helm-charts/alloy-operator Docker tag to v0.11.0 ([#586](https://github.com/fluencelabs/spectrum-ng/issues/586)) ([79d9602](https://github.com/fluencelabs/spectrum-ng/commit/79d9602b06b1f3ef598045e43888821ba4394d9f))
+* Update ghcr.io/prometheus-community/charts/prometheus-operator-crds Docker tag to v34 ([#589](https://github.com/fluencelabs/spectrum-ng/issues/589)) ([15b2a84](https://github.com/fluencelabs/spectrum-ng/commit/15b2a84e83423213046d68789ab15bc20bbebd17))
+
 ## [0.3.62](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.61...v0.3.62) (2026-12-14)
 
 
