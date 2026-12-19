@@ -154,9 +154,9 @@ spec:
               itself is a false positive: record it on #2724 and narrow the
               policy.
 
-        # Match the entire args array for host init's kube-ovn veth lookups
-        # and the Grafana pod's MPTCP requests (graph @cloudless/fluence,
-        # node #2722). LogsQL fields: #7599.
+        # Match the entire args array for host init's kube-ovn veth lookups,
+        # the Grafana pod's MPTCP requests, and host/exporter LVM device-mapper
+        # autoload probes (graph @cloudless/fluence, nodes #2722, #7599, #8081).
         - alert: KernelModuleLoaded
           expr: >-
             _time:15m AND namespace:kube-system AND container:export-stdout
@@ -173,6 +173,22 @@ spec:
             OR (process_kprobe.process.pod.container.name:="netbird" AND process_kprobe.process.binary:="/usr/local/bin/netbird"))
             AND (process_kprobe.args:=`[{"string_arg":"net-pf-2-proto-262"}]`
             OR process_kprobe.args:=`[{"string_arg":"net-pf-2-proto-262-type-1"}]`))
+            AND -(process_kprobe.function_name:="security_kernel_module_request"
+            AND process_kprobe.process.binary:="/sbin/lvm"
+            AND process_kprobe.process.pod.name:=""
+            AND process_kprobe.process.pod.namespace:=""
+            AND process_kprobe.parent.binary:="/usr/bin/init"
+            AND process_kprobe.parent.pid:="1"
+            AND process_kprobe.process.arguments:~`^(vgs|lvs|pvs) -a -o \+all --reportformat json --units b --nosuffix$`
+            AND process_kprobe.args:~`^\[\{"string_arg":"block-major-252(-[0-9]+)?"\}\]$`)
+            AND -(process_kprobe.function_name:="security_kernel_module_request"
+            AND process_kprobe.process.binary:="/sbin/lvm"
+            AND process_kprobe.parent.binary:="/prometheus-lvm-exporter"
+            AND process_kprobe.process.pod.namespace:="storage"
+            AND process_kprobe.process.pod.workload_kind:="DaemonSet"
+            AND process_kprobe.process.pod.workload:="lvm-exporter"
+            AND process_kprobe.process.pod.container.name:="lvm-exporter"
+            AND process_kprobe.args:~`^\[\{"string_arg":"block-major-252(-[0-9]+)?"\}\]$`)
             | rename process_kprobe.function_name as hook, process_kprobe.process.binary as binary, node_name as node
             | stats by (node, hook, binary) count() as hits
           for: 0m
