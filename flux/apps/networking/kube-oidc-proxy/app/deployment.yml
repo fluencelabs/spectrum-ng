@@ -34,7 +34,7 @@ spec:
         - name: proxy
           # Tremolo Security maintained fork (jetstack's repo was archived 2024-05). Actively built
           # (docker.io/tremolosecurity/kube-oidc-proxy, multi-arch amd64/arm64). Pinned by digest (tag 1.0.12).
-          image: docker.io/tremolosecurity/kube-oidc-proxy:1.0.14@sha256:4fb16926a104782c500d7280e33fc8cf0d9bda9d40f7545368578ce6e17574a1
+          image: docker.io/tremolosecurity/kube-oidc-proxy:1.0.14@sha256:a5f41d3c3e40770394dd316c587d41a9f0d7a7ff781b23a961c3d71ac439e5e3
           command: ["kube-oidc-proxy"]
           args:
             - "--secure-port=443"
