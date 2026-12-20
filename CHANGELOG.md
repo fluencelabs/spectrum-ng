@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.64](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.63...v0.3.64) (2026-12-20)
+
+
+### Bug Fixes
+
+* **linstor:** disable LVM VG archive growth in lvm.conf ([#598](https://github.com/fluencelabs/spectrum-ng/issues/598)) ([8931a6a](https://github.com/fluencelabs/spectrum-ng/commit/8931a6a3f6420f44d19ef6e894368604ee0bcc28))
+* Update alpine/k8s Docker tag to v1.38.0 ([#597](https://github.com/fluencelabs/spectrum-ng/issues/597)) ([2cefcf6](https://github.com/fluencelabs/spectrum-ng/commit/2cefcf62f11c9e01db5764b8fa9a951f7f019993))
+* Update ghcr.io/netbirdio/netbird Docker tag to v0.85.2 ([#593](https://github.com/fluencelabs/spectrum-ng/issues/593)) ([3474259](https://github.com/fluencelabs/spectrum-ng/commit/3474259730c7d9de66fc9cc31d35b0cadbff6eba))
+* Update ghcr.io/prometheus-community/charts/prometheus-node-exporter Docker tag to v6.0.1 ([#594](https://github.com/fluencelabs/spectrum-ng/issues/594)) ([4366a28](https://github.com/fluencelabs/spectrum-ng/commit/4366a28d68a452eb097815329df4b5ebdb474ce0))
+* Update Helm release cert-manager to v1.22.0 ([#595](https://github.com/fluencelabs/spectrum-ng/issues/595)) ([a162997](https://github.com/fluencelabs/spectrum-ng/commit/a162997936a8cadb8913ddb8246b837068a7d150))
+* Update netbird-operator Docker tag to v0.10.0 ([#596](https://github.com/fluencelabs/spectrum-ng/issues/596)) ([c558157](https://github.com/fluencelabs/spectrum-ng/commit/c558157fdcb703d28368656aadaf57418433582f))
+
 ## [0.3.63](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.62...v0.3.63) (2026-12-19)
 
 
