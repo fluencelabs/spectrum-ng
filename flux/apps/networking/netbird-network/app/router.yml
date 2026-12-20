@@ -11,6 +11,6 @@ metadata:
 spec:
   dnsZoneRef:
     name: ${CLUSTER_ID}.${NETWORK}.spectrum
-  image: ghcr.io/netbirdio/netbird:0.85.1
+  image: ghcr.io/netbirdio/netbird:0.85.2
   workloadOverride:
     replicas: 1
