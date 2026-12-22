@@ -36,6 +36,12 @@ spec:
       name: crd-operator-workspace-egress
       valuesKey: values.yaml
   values:
+    # Platform networks no tenant Subnet may overlap: kube-ovn's join network and the egress
+    # fabric. The chart passes the list to crd-admission, crd-controller and crd-api; Subnets
+    # stored earlier stay updatable (graph `@cloudless/fluence`, nodes #6621 and #6622).
+    reservedSubnetCidrs:
+      - ${JOIN_CIDR:=100.64.0.0/16}
+      - 100.65.0.0/16
     controller:
       config:
         LTM__LOG_FORMAT: json
