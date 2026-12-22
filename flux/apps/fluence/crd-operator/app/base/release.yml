@@ -65,6 +65,11 @@ spec:
         # and KubeOVN >= 1.16.10. Roll back: set `bridge`, wait until no Subnet
         # carries DhcpConfigured, only then touch the image.
         LTM_CRD_CTRL__PRIVATE_NETWORK__GUEST_NETWORKING: bridge-ovn-dhcp
+        # Two-tier security groups: AdminSecurityGroup in tier 0, tenant groups in tier 1. Not a
+        # runtime switch: a running VM port still bound to a single group loses all traffic once
+        # this applies, so patch the launcher pods before the change reaches a cluster and sweep
+        # the VMs after it (graph `@cloudless/fluence`, nodes #3885 and #3232).
+        LTM_CRD_CTRL__SECURITY_GROUPS__TIERING_ENABLED: "true"
         LTM_CRD_CTRL__VM_RUNTIME__DEFAULT_DNS_CONFIG__NAMESERVERS: '["1.1.1.1" ,"8.8.8.8"]'
         LTM_CRD_CTRL__VM_RUNTIME__DEFAULT_DNS_CONFIG__SEARCHES: '[]'
       images:
