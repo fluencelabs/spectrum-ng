@@ -7,7 +7,8 @@
 # A chart carrying the object schema fails at its CRD step (upgrade.crds: CreateReplace) while the
 # switch is refused, before any Deployment changes, so such a chart cannot bring the reader images
 # itself: roll the images first, on the previous chart. Once the switch has passed there is no way
-# back below that release, chart or images (graph `@cloudless/fluence`, node #8001).
+# back below that release, chart or images (graph `@cloudless/fluence`, node #8001). These policies
+# do not refuse a rollback: only the procedure forbids it.
 #
 # Never delete and recreate the second policy, renaming it included: the apiserver then keeps judging
 # by the Deployments as they were at the deletion and may let the switch through, until every
