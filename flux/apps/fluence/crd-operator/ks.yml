@@ -25,7 +25,8 @@ spec:
     - name: envoy
     - name: kube-ovn-fluence-network
     - name: envoy-proxy
-    # The guard must be in force before a chart with the VM disk object schema.
+    # Orders only this Kustomization: on stage the HelmRelease follows lightmare by itself, so check
+    # that the guard is Ready there before a chart with the VM disk object schema is published.
     - name: crd-operator-schema-guard
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -71,7 +72,8 @@ metadata:
 spec:
   interval: 10m
   path: ./flux/apps/fluence/crd-operator/schema-guard
-  prune: true
+  # A deleted and recreated policy judges by stale Deployments (schema-guard/policy.yml).
+  prune: false
   wait: true
   timeout: 2m
   sourceRef:

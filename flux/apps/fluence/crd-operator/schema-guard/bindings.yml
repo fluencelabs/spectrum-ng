@@ -1,35 +1,46 @@
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
+  name: crd-operator-vm-disk-schema-allowed
+spec:
+  policyName: crd-operator-vm-disk-schema-allowed
+  validationActions: [Deny]
+---
+# A missing Deployment must not deny: params are looked up before matchConditions, so Deny would
+# refuse every write of the CRD, the chart upgrade that recreates the Deployment included. The
+# switch then does not check that component: look for its pods before allowing it.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
   name: crd-operator-vm-disk-schema-controller
 spec:
-  policyName: crd-operator-vm-disk-schema
+  policyName: crd-operator-vm-disk-schema-readers
   validationActions: [Deny]
   paramRef:
     name: crd-operator-controller
     namespace: fluence
-    parameterNotFoundAction: Deny
+    parameterNotFoundAction: Allow
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
   name: crd-operator-vm-disk-schema-api
 spec:
-  policyName: crd-operator-vm-disk-schema
+  policyName: crd-operator-vm-disk-schema-readers
   validationActions: [Deny]
   paramRef:
     name: crd-operator-api
     namespace: fluence
-    parameterNotFoundAction: Deny
+    parameterNotFoundAction: Allow
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
   name: crd-operator-vm-disk-schema-admission
 spec:
-  policyName: crd-operator-vm-disk-schema
+  policyName: crd-operator-vm-disk-schema-readers
   validationActions: [Deny]
   paramRef:
     name: crd-operator-admission
     namespace: fluence
-    parameterNotFoundAction: Deny
+    parameterNotFoundAction: Allow

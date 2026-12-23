@@ -1,17 +1,47 @@
 # Holds the VirtualMachine CRD on the string form of spec.bootDisk/spec.dataDisks: the apiserver
 # refuses the write that turns them into objects until the cluster allows it
-# (VM_DISK_OBJECT_SCHEMA_ALLOWED) and every crd-controller, crd-api and crd-admission pod runs an
-# image that reads both forms (graph `@cloudless/fluence`, nodes #8232, #7713). It judges only that
-# transition: other CRDs, and any later write of the VM CRD, pass.
+# (VM_DISK_OBJECT_SCHEMA_ALLOWED, first policy) and every crd-controller, crd-api and crd-admission
+# pod runs an image that reads both forms (second policy, once per Deployment)
+# (graph `@cloudless/fluence`, nodes #8232, #7713). Any other write of the CRD passes.
 #
 # A chart carrying the object schema fails at its CRD step (upgrade.crds: CreateReplace) while the
 # switch is refused, before any Deployment changes, so such a chart cannot bring the reader images
 # itself: roll the images first, on the previous chart. Once the switch has passed there is no way
 # back below that release, chart or images (graph `@cloudless/fluence`, node #8001).
+#
+# Never delete and recreate the second policy, renaming it included: the apiserver then keeps judging
+# by the Deployments as they were at the deletion and may let the switch through, until every
+# kube-apiserver is restarted (seen on Kubernetes 1.35.0). Edits in place are safe.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: crd-operator-vm-disk-schema
+  name: crd-operator-vm-disk-schema-allowed
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apiextensions.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["UPDATE"]
+        resources: ["customresourcedefinitions"]
+        resourceNames: ["virtualmachines.cloudless.dev"]
+  matchConditions:
+    - name: disks-become-objects
+      expression: >-
+        object.spec.versions.exists(v,
+          v.schema.openAPIV3Schema.properties.spec.properties.bootDisk.type == 'object' ||
+          v.schema.openAPIV3Schema.properties.spec.properties.dataDisks.items.type == 'object') &&
+        !oldObject.spec.versions.exists(v,
+          v.schema.openAPIV3Schema.properties.spec.properties.bootDisk.type == 'object' ||
+          v.schema.openAPIV3Schema.properties.spec.properties.dataDisks.items.type == 'object')
+  validations:
+    - expression: "'${VM_DISK_OBJECT_SCHEMA_ALLOWED:=false}' == 'true'"
+      message: "VM disk object schema is held on this cluster: VM_DISK_OBJECT_SCHEMA_ALLOWED is not \"true\""
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: crd-operator-vm-disk-schema-readers
 spec:
   failurePolicy: Fail
   paramKind:
@@ -42,8 +72,6 @@ spec:
     - name: replicas
       expression: "has(params.status.replicas) ? params.status.replicas : 0"
   validations:
-    - expression: "'${VM_DISK_OBJECT_SCHEMA_ALLOWED:=false}' == 'true'"
-      message: "VM disk object schema is held on this cluster: VM_DISK_OBJECT_SCHEMA_ALLOWED is not \"true\""
     # Snapshot tags (stage) are main-<sha>-<run>-<attempt>; 7274 is the first run whose three images
     # all read both forms and keep the boot disk id across them.
     - expression: >-
@@ -52,11 +80,13 @@ spec:
             ? int(t.split('.')[0]) > 0 || int(t.split('.')[1]) >= variables.minMinor
             : t.matches('^main-[0-9a-f]+-[0-9]+-[0-9]+$') && int(t.split('-')[2]) >= 7274)
       messageExpression: "'VM disk object schema is held: ' + params.metadata.name + ' runs an image not known to read both disk forms: ' + variables.tags.join(', ')"
+    # Terminating pods of an old image still serve; only status.terminatingReplicas shows them
+    # (Kubernetes 1.35), so a cluster that does not publish it cannot switch.
     - expression: >-
         has(params.status.observedGeneration) &&
         params.status.observedGeneration == params.metadata.generation &&
         variables.replicas == params.spec.replicas &&
         (has(params.status.updatedReplicas) ? params.status.updatedReplicas : 0) == variables.replicas &&
         (has(params.status.availableReplicas) ? params.status.availableReplicas : 0) == variables.replicas &&
-        (!has(params.status.terminatingReplicas) || params.status.terminatingReplicas == 0)
-      messageExpression: "'VM disk object schema is held: the rollout of ' + params.metadata.name + ' has not settled, pods of an older image may still run'"
+        has(params.status.terminatingReplicas) && params.status.terminatingReplicas == 0
+      messageExpression: "'VM disk object schema is held: the rollout of ' + params.metadata.name + ' has not settled (or the cluster does not publish status.terminatingReplicas), pods of an older image may still run'"
