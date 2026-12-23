@@ -25,6 +25,8 @@ spec:
     - name: envoy
     - name: kube-ovn-fluence-network
     - name: envoy-proxy
+    # The guard must be in force before a chart with the VM disk object schema.
+    - name: crd-operator-schema-guard
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -59,3 +61,28 @@ spec:
     kind: GitRepository
     name: spectrum
     namespace: flux-system
+---
+# Cluster-scoped admission policy: no targetNamespace, as above.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: crd-operator-schema-guard
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/apps/fluence/crd-operator/schema-guard
+  prune: true
+  wait: true
+  timeout: 2m
+  sourceRef:
+    kind: GitRepository
+    name: spectrum
+    namespace: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: spectrum-vars
+        optional: false
+      - kind: ConfigMap
+        name: spectrum-manual-vars
+        optional: true

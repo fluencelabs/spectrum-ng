@@ -1,0 +1,35 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: crd-operator-vm-disk-schema-controller
+spec:
+  policyName: crd-operator-vm-disk-schema
+  validationActions: [Deny]
+  paramRef:
+    name: crd-operator-controller
+    namespace: fluence
+    parameterNotFoundAction: Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: crd-operator-vm-disk-schema-api
+spec:
+  policyName: crd-operator-vm-disk-schema
+  validationActions: [Deny]
+  paramRef:
+    name: crd-operator-api
+    namespace: fluence
+    parameterNotFoundAction: Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: crd-operator-vm-disk-schema-admission
+spec:
+  policyName: crd-operator-vm-disk-schema
+  validationActions: [Deny]
+  paramRef:
+    name: crd-operator-admission
+    namespace: fluence
+    parameterNotFoundAction: Deny

@@ -1,0 +1,62 @@
+# Holds the VirtualMachine CRD on the string form of spec.bootDisk/spec.dataDisks: the apiserver
+# refuses the write that turns them into objects until the cluster allows it
+# (VM_DISK_OBJECT_SCHEMA_ALLOWED) and every crd-controller, crd-api and crd-admission pod runs an
+# image that reads both forms (graph `@cloudless/fluence`, nodes #8232, #7713). It judges only that
+# transition: other CRDs, and any later write of the VM CRD, pass.
+#
+# A chart carrying the object schema fails at its CRD step (upgrade.crds: CreateReplace) while the
+# switch is refused, before any Deployment changes, so such a chart cannot bring the reader images
+# itself: roll the images first, on the previous chart. Once the switch has passed there is no way
+# back below that release, chart or images (graph `@cloudless/fluence`, node #8001).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: crd-operator-vm-disk-schema
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: apps/v1
+    kind: Deployment
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apiextensions.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["UPDATE"]
+        resources: ["customresourcedefinitions"]
+        resourceNames: ["virtualmachines.cloudless.dev"]
+  matchConditions:
+    - name: disks-become-objects
+      expression: >-
+        object.spec.versions.exists(v,
+          v.schema.openAPIV3Schema.properties.spec.properties.bootDisk.type == 'object' ||
+          v.schema.openAPIV3Schema.properties.spec.properties.dataDisks.items.type == 'object') &&
+        !oldObject.spec.versions.exists(v,
+          v.schema.openAPIV3Schema.properties.spec.properties.bootDisk.type == 'object' ||
+          v.schema.openAPIV3Schema.properties.spec.properties.dataDisks.items.type == 'object')
+  variables:
+    # First release of each component that reads both forms.
+    - name: minMinor
+      expression: "{'controller': 13, 'api': 17, 'admission': 9}[params.metadata.labels['app.kubernetes.io/component']]"
+    - name: tags
+      expression: "params.spec.template.spec.containers.map(c, c.image.split(':')[c.image.split(':').size() - 1])"
+    - name: replicas
+      expression: "has(params.status.replicas) ? params.status.replicas : 0"
+  validations:
+    - expression: "'${VM_DISK_OBJECT_SCHEMA_ALLOWED:=false}' == 'true'"
+      message: "VM disk object schema is held on this cluster: VM_DISK_OBJECT_SCHEMA_ALLOWED is not \"true\""
+    # Snapshot tags (stage) are main-<sha>-<run>-<attempt>; 7274 is the first run whose three images
+    # all read both forms and keep the boot disk id across them.
+    - expression: >-
+        variables.tags.all(t,
+          t.matches('^[0-9]+[.][0-9]+[.][0-9]+$')
+            ? int(t.split('.')[0]) > 0 || int(t.split('.')[1]) >= variables.minMinor
+            : t.matches('^main-[0-9a-f]+-[0-9]+-[0-9]+$') && int(t.split('-')[2]) >= 7274)
+      messageExpression: "'VM disk object schema is held: ' + params.metadata.name + ' runs an image not known to read both disk forms: ' + variables.tags.join(', ')"
+    - expression: >-
+        has(params.status.observedGeneration) &&
+        params.status.observedGeneration == params.metadata.generation &&
+        variables.replicas == params.spec.replicas &&
+        (has(params.status.updatedReplicas) ? params.status.updatedReplicas : 0) == variables.replicas &&
+        (has(params.status.availableReplicas) ? params.status.availableReplicas : 0) == variables.replicas &&
+        (!has(params.status.terminatingReplicas) || params.status.terminatingReplicas == 0)
+      messageExpression: "'VM disk object schema is held: the rollout of ' + params.metadata.name + ' has not settled, pods of an older image may still run'"
