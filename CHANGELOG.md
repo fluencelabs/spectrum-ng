@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.65](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.64...v0.3.65) (2026-12-23)
+
+
+### Features
+
+* **fluence:** reserve the join and egress fabric networks against tenant subnets ([#601](https://github.com/fluencelabs/spectrum-ng/issues/601)) ([19b6020](https://github.com/fluencelabs/spectrum-ng/commit/19b6020757685c1f9f312d3643cae1750312fd1e))
+
 ## [0.3.64](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.63...v0.3.64) (2026-12-20)
 
 
