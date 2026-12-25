@@ -145,7 +145,7 @@ spec:
         - alert: TenantAbuseSignalsMissing
           expr: |
             absent(tenant:vm_egress_bits:rate5m)
-            and on () (count(kube_ovn_interface_rx_bytes{pod_namespace=~"workspace-.*"}) > 0)
+            and on () (count(kube_ovn_interface_rx_bytes{pod_namespace=~"workspace-.*", pod_name!~"importer-.*|cdi-.*"}) > 0)
           for: 30m
           labels:
             team: devops
@@ -158,17 +158,18 @@ spec:
               tenant:vm_egress_bits:rate5m has produced no series for 30
               minutes although tenant VMs still have live interface counters,
               so this is not an empty cluster: the join that resolves an
-              interface to a vm_id has stopped matching. The gate filters on
-              pod_namespace only, never on pod_name: the failure this alert
-              watches for is the pod_name join against tenant:vm_info
-              breaking, and the recording rules apply this same namespace
-              filter to this same metric BEFORE that join, so the gate
-              survives it. Without the filter the term would be true on any
-              cluster with any pod at all, which makes it a constant rather
-              than a gate. Every abuse alert in this file is built on that series,
-              so while it is absent they are all unable to fire, and their
-              quiet is indistinguishable from an absence of abuse. Compare
-              count(kube_ovn_interface_rx_bytes{pod_namespace=~"workspace-.*"})
+              interface to a vm_id has stopped matching. The gate excludes
+              CDI helper pods (importer-*, cdi-*) that live in workspace-*
+              without a VM record, and never whitelists VM pod_name prefixes:
+              the failure this alert watches for is the pod_name join against
+              tenant:vm_info breaking, so a renamed VM pod_name still trips the
+              gate (graph @cloudless/fluence, #8402). Without the namespace
+              filter the term would be true on any cluster with any pod at all,
+              which makes it a constant rather than a gate. Every abuse alert
+              in this file is built on that series, so while it is absent they
+              are all unable to fire, and their quiet is indistinguishable from
+              an absence of abuse. Compare
+              count(kube_ovn_interface_rx_bytes{pod_namespace=~"workspace-.*", pod_name!~"importer-.*|cdi-.*"})
               with count(tenant:vm_info) to see which side went away.
 
         - alert: TenantAbuseCoveragePartial
