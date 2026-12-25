@@ -29,7 +29,8 @@ spec:
             - action: Sigkill
 ---
 # Talos loads its modules at boot, before Tetragon runs; at runtime a module
-# load or an autoload request is unexpected on any node.
+# load (finit_module / init_module) is unexpected on any node. Autoload
+# requests are kept in the export for correlation and alerted only for qemu-kvm.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
