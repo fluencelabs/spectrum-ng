@@ -154,41 +154,19 @@ spec:
               itself is a false positive: record it on #2724 and narrow the
               policy.
 
-        # Match the entire args array for host init's kube-ovn veth lookups,
-        # the Grafana pod's MPTCP requests, and host/exporter LVM device-mapper
-        # autoload probes (graph @cloudless/fluence, nodes #2722, #7599, #8081).
+        # Alert on actual kernel module load attempts by any process
+        # (finit_module / init_module) and on autoload probes from qemu-kvm
+        # alone; raw security_kernel_module_request events from other processes
+        # stay in VictoriaLogs for investigation (graph @cloudless/fluence,
+        # nodes #2722, #7599, #8401).
         - alert: KernelModuleLoaded
           expr: >-
             _time:15m AND namespace:kube-system AND container:export-stdout
             AND process_kprobe.policy_name:="kernel-module-load"
-            AND -(process_kprobe.function_name:="security_kernel_module_request"
-            AND process_kprobe.process.binary:="/usr/bin/init"
-            AND process_kprobe.process.pid:="1"
-            AND process_kprobe.args:~`^\[\{"string_arg":"(netdev-)?[0-9a-f]{12}_[ch]"\}\]$`)
-            AND -(process_kprobe.function_name:="security_kernel_module_request"
-            AND process_kprobe.process.pod.namespace:="observability"
-            AND process_kprobe.process.pod.workload_kind:="Deployment"
-            AND process_kprobe.process.pod.workload:="grafana-deployment"
-            AND ((process_kprobe.process.pod.container.name:="grafana" AND process_kprobe.process.binary:="/usr/share/grafana/bin/grafana")
-            OR (process_kprobe.process.pod.container.name:="netbird" AND process_kprobe.process.binary:="/usr/local/bin/netbird"))
-            AND (process_kprobe.args:=`[{"string_arg":"net-pf-2-proto-262"}]`
-            OR process_kprobe.args:=`[{"string_arg":"net-pf-2-proto-262-type-1"}]`))
-            AND -(process_kprobe.function_name:="security_kernel_module_request"
-            AND process_kprobe.process.binary:="/sbin/lvm"
-            AND process_kprobe.process.pod.name:=""
-            AND process_kprobe.process.pod.namespace:=""
-            AND process_kprobe.parent.binary:="/usr/bin/init"
-            AND process_kprobe.parent.pid:="1"
-            AND process_kprobe.process.arguments:~`^(vgs|lvs|pvs) -a -o \+all --reportformat json --units b --nosuffix$`
-            AND process_kprobe.args:~`^\[\{"string_arg":"block-major-252(-[0-9]+)?"\}\]$`)
-            AND -(process_kprobe.function_name:="security_kernel_module_request"
-            AND process_kprobe.process.binary:="/sbin/lvm"
-            AND process_kprobe.parent.binary:="/prometheus-lvm-exporter"
-            AND process_kprobe.process.pod.namespace:="storage"
-            AND process_kprobe.process.pod.workload_kind:="DaemonSet"
-            AND process_kprobe.process.pod.workload:="lvm-exporter"
-            AND process_kprobe.process.pod.container.name:="lvm-exporter"
-            AND process_kprobe.args:~`^\[\{"string_arg":"block-major-252(-[0-9]+)?"\}\]$`)
+            AND (process_kprobe.function_name:="security_kernel_read_file"
+            OR process_kprobe.function_name:="security_kernel_load_data"
+            OR (process_kprobe.function_name:="security_kernel_module_request"
+            AND process_kprobe.process.binary:="/usr/libexec/qemu-kvm"))
             | rename process_kprobe.function_name as hook, process_kprobe.process.binary as binary, node_name as node
             | stats by (node, hook, binary) count() as hits
           for: 0m
@@ -197,14 +175,15 @@ spec:
             severity: warning
             component: vm-escape
           annotations:
-            summary: "Kernel module request or load attempt on {{ $labels.node }} by {{ $labels.binary }}"
+            summary: "Kernel module load attempt on {{ $labels.node }} by {{ $labels.binary }}"
             description: >-
               {{ $labels.binary }} triggered {{ $labels.hook }} on
               {{ $labels.node }} ({{ $value }} times in 15m).
-              security_kernel_module_request is an autoload request, not
-              proof that a module loaded. Check process_kprobe.args and
-              correlate with security_kernel_read_file or security_kernel_load_data
-              on the same node. Details:
+              security_kernel_read_file and security_kernel_load_data fire on
+              actual module load attempts (finit_module/init_module);
+              security_kernel_module_request alerts here only for
+              /usr/libexec/qemu-kvm. Raw autoload requests from all processes
+              remain in VictoriaLogs for correlation. Details:
               `_time:1h namespace:kube-system container:export-stdout
               node_name:="{{ $labels.node }}"
               process_kprobe.policy_name:="kernel-module-load"` in
