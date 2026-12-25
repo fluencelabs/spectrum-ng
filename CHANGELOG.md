@@ -7,6 +7,7 @@
 
 * **kube-ovn:** exclude CDI helper pods from TenantAbuseSignalsMissing gate ([#607](https://github.com/fluencelabs/spectrum-ng/issues/607)) ([959fdfc](https://github.com/fluencelabs/spectrum-ng/commit/959fdfc5f8657821415494d75e1affe3f92b111c))
 * **tetragon:** narrow KernelModuleLoaded to module loads and qemu-kvm probes ([#606](https://github.com/fluencelabs/spectrum-ng/issues/606)) ([219b959](https://github.com/fluencelabs/spectrum-ng/commit/219b959ddf954b01b4b8d82d2eae1c43587b3477))
+* Update ghcr.io/netbirdio/netbird Docker tag to v0.86.0 ([#605](https://github.com/fluencelabs/spectrum-ng/issues/605)) ([4201c3c](https://github.com/fluencelabs/spectrum-ng/commit/4201c3c3fc4fb070e7d5beb0244ee53f20a5adcd))
 
 ## [0.3.65](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.64...v0.3.65) (2026-12-23)
 
