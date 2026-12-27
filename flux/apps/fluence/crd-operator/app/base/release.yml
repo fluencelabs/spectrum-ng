@@ -77,9 +77,11 @@ spec:
         # Clone image disks at Storage creation, not when the VM pod lands; needs allowRemoteVolumeAccess on lvm-thin-r1/r2 (graph `@cloudless/fluence`, node #4161).
         cloneBindImmediate: true
       # Port 8443 accepts only kube-apiserver's front-proxy client certificate (graph
-      # `@cloudless/fluence`, node #3474); an older crd-controller image ignores the setting. If
+      # `@cloudless/fluence`, node #3474; preconditions before a cluster's chart moves: #8473). If
       # verification fails, the whole aggregated API is closed; if the CA cannot be read at startup,
-      # crd-controller does not stay up. Roll back: turn the flag off.
+      # crd-controller does not stay up. Roll back: turn the flag off. An older crd-controller image, an
+      # image rollback included, silently drops the check while the flag stays on. Proof that it is on:
+      # the startup log line `Aggregated API server listening` with `require_client_cert` true.
       aggregatedApi:
         clientAuth:
           enabled: true
