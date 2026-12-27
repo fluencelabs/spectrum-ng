@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.67](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.66...v0.3.67) (2026-12-27)
+
+
+### Features
+
+* **crd-operator:** enable the Secret module ([#611](https://github.com/fluencelabs/spectrum-ng/issues/611)) ([e1006e7](https://github.com/fluencelabs/spectrum-ng/commit/e1006e7a1f2288e3fb9094c0070fa501967d887f))
+* **crd-operator:** enforce VM disk I/O limits with the launcher sidecar ([#613](https://github.com/fluencelabs/spectrum-ng/issues/613)) ([b6e00c9](https://github.com/fluencelabs/spectrum-ng/commit/b6e00c913ab2b6c5c04e98d94988d0a5dca52159))
+* **crd-operator:** install the KubeVirt Plugin for disk I/O limits ([#612](https://github.com/fluencelabs/spectrum-ng/issues/612)) ([595c89b](https://github.com/fluencelabs/spectrum-ng/commit/595c89b627ee68bb486dffed4a8f90cbd3e0c64a))
+* **crd-operator:** require the front-proxy client certificate on the aggregated API ([#614](https://github.com/fluencelabs/spectrum-ng/issues/614)) ([9c43517](https://github.com/fluencelabs/spectrum-ng/commit/9c43517d04ee63c788eb480dd4c00ec28cf0bc87))
+
+
+### Bug Fixes
+
+* Update docker.io/tremolosecurity/kube-oidc-proxy:1.0.14 Docker digest to 0feb0a1 ([#610](https://github.com/fluencelabs/spectrum-ng/issues/610)) ([5586b1c](https://github.com/fluencelabs/spectrum-ng/commit/5586b1c7c4694815bbc4ec6eec76401a4ec3507e))
+
 ## [0.3.66](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.65...v0.3.66) (2026-12-25)
 
 
