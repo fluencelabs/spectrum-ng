@@ -95,6 +95,12 @@ Back the Secret up: once the key is lost, the digests already stored can no long
 checked. The keyring is read only at start, so a change to it takes effect at the next
 restart of the controller and crd-api.
 
+To rotate the key, add the new one under an id that sorts after the old one byte by byte:
+`k2` after `k1`, but not a date (digits sort before letters) and not `k10` after `k9`
+(`k10` sorts before `k2`). Restart the controller first, then crd-api. Remove the old id
+only after every Secret has been written again under the new one; a Secret still on the
+removed id is reported `UnknownDigestKey`.
+
 ## CVE dashboard
 
 The `CVE scan` workflow (daily and on demand) renders the `mainnet` and `testnet`
