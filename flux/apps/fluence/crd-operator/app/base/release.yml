@@ -76,6 +76,13 @@ spec:
       images:
         # Clone image disks at Storage creation, not when the VM pod lands; needs allowRemoteVolumeAccess on lvm-thin-r1/r2 (graph `@cloudless/fluence`, node #4161).
         cloneBindImmediate: true
+      # Port 8443 accepts only kube-apiserver's front-proxy client certificate (graph
+      # `@cloudless/fluence`, node #3474); an older crd-controller image ignores the setting. If
+      # verification fails, the whole aggregated API is closed; if the CA cannot be read at startup,
+      # crd-controller does not stay up. Roll back: turn the flag off.
+      aggregatedApi:
+        clientAuth:
+          enabled: true
       # The Secret module. The keyring Secret is seeded by hand on each cluster before this value
       # reaches it (README, "Secret: `crd-operator-keyring`"): without it neither the controller nor
       # crd-api starts.
