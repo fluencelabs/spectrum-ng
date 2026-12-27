@@ -165,3 +165,31 @@ spec:
           annotations:
             summary: "crd-admission VMI create fence is not protecting"
             description: "crd-admission {{ $labels.pod }} admitted {{ $value | printf \"%.0f\" }} VirtualMachineInstance CREATE(s) without the kubevirt.io/vm-generation annotation in the last 15m. KubeVirt stopped stamping it, so the fence lets every VMI through unchecked. Check the WARN logs of container admission-controller (namespace, VMI, VM) and the KubeVirt version."
+
+    - name: crd-admission.io-limit-sidecar.alerts
+      # The window is longer than virt-controller's longest retry backoff (1000 s), so the alert
+      # does not resolve between two retries of the same VM.
+      rules:
+        - alert: CrdAdmissionIoLimitSidecarRefusals
+          expr: |
+            increase(crd_admission_io_limit_sidecar_refusals_total[20m]) > 0
+          for: 0s
+          labels:
+            team: devops
+            severity: warning
+          annotations:
+            summary: "crd-admission refuses to start VMs with a disk I/O limit"
+            description: "crd-admission {{ $labels.pod }} refused {{ $value | printf \"%.0f\" }} virt-launcher pod CREATE(s) of I/O-limited VMs in the last 20m; retries of one VM count each time. Usually the VM would start without its limits: the KubeVirt feature gate Plugins is off, or the Plugin lightmare is missing or wrong. The reason is in the ERROR logs of container admission-controller (namespace, pod, error). virt-controller retries with a backoff of up to 1000 s, so after the fix a VM may need about 16 minutes to start."
+
+    - name: crd-admission.review-deadline.alerts
+      rules:
+        - alert: CrdAdmissionReviewDeadlineRefusals
+          expr: |
+            increase(crd_admission_workspace_list_timeouts_total[20m]) > 0
+          for: 0s
+          labels:
+            team: devops
+            severity: warning
+          annotations:
+            summary: "crd-admission refuses reviews that miss their deadline"
+            description: "crd-admission {{ $labels.pod }} refused {{ $value | printf \"%.0f\" }} review(s) in the last 20m because they missed their deadline. This includes writes checked by /validate and virt-launcher pods of I/O-limited VMs whose review body was late (503): those are counted only here, and such a VM does not start until a retry passes. The ERROR logs of container admission-controller tell which. Check the load of crd-admission and the latency of kube-apiserver."

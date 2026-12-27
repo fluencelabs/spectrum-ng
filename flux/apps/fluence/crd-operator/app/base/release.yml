@@ -106,10 +106,13 @@ spec:
       # images). Roll back: flag off first (graph `@cloudless/fluence`, node #7040).
       vmCreateDeadline:
         enabled: true
-      # Only the KubeVirt Plugin of the disk I/O limit sidecar; the sidecar itself
-      # (`ioLimitSidecar.enabled`) is a later change, once the Plugin is seen in the cluster. Needs
-      # KubeVirt 1.10+ with the `Plugins` feature gate (graph `@cloudless/fluence`, node #7715).
+      # The disk I/O limit sidecar in virt-launcher pods and its KubeVirt Plugin. Needs KubeVirt 1.10+
+      # with the `Plugins` feature gate (graph `@cloudless/fluence`, node #7715). While crd-admission
+      # is down, VMs with an I/O limit do not start or migrate; other VMs are unaffected. Give VMs an
+      # I/O profile only after the rollout has ended. Roll back: `enabled` off first, the Plugin after
+      # it, never the Plugin alone (same graph, node #8473).
       ioLimitSidecar:
+        enabled: true
         plugin:
           enabled: true
       serviceMonitor:
