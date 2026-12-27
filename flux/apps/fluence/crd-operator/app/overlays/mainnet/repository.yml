@@ -13,7 +13,8 @@ spec:
   ref:
     # Before moving to a newer chart, check the preconditions on this cluster:
     # the keyring Secret, KubeVirt with the `Plugins` gate, and
-    # `admission.ioLimitSidecar.image` set in this overlay to a release image
-    # (the chart defaults to a snapshot one). The chart version does not reveal
-    # them (graph `@cloudless/fluence`, node #8473).
+    # `admission.ioLimitSidecar.image.tag` set in this overlay to the released
+    # sidecar version (the chart leaves it empty and the render fails without
+    # it). The chart version does not reveal them (graph `@cloudless/fluence`,
+    # node #8473).
     tag: 0.7.0
