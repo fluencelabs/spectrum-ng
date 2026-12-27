@@ -110,7 +110,7 @@ spec:
       # with the `Plugins` feature gate (graph `@cloudless/fluence`, node #7715). While crd-admission
       # is down, VMs with an I/O limit do not start or migrate; other VMs are unaffected. Give VMs an
       # I/O profile only after the rollout has ended. Roll back: `enabled` off first, the Plugin after
-      # it, never the Plugin alone (same graph, nodes #8361 and #7723).
+      # it, never the Plugin alone (same graph, node #8473).
       ioLimitSidecar:
         enabled: true
         plugin:
