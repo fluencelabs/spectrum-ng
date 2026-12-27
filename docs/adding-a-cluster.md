@@ -86,6 +86,7 @@ substitutions.
 | `alertmanager-config` | `observability` | `alertmanager.yaml` | VMAlertmanager | observability present |
 | `fluence-mesh-intermediate` | `observability` | `ca.crt` + `tls.crt` + `tls.key` | cert-manager `fluence-intermediate` Issuer → issues `grafana-spectrum-tls`; Grafana also mounts its `ca.crt` | observability present (Grafana mesh TLS/OIDC) |
 | `lightmare-ssh-creds` | `fluence` | `identity` + `known_hosts` | crd-operator chart `GitRepository lightmare` | **stage only** — testnet/mainnet pull the chart from OCI and need no SSH secret |
+| `crd-operator-keyring` | `fluence` | one per key id, e.g. `k1`: at least 32 random bytes | crd-operator controller and crd-api (HMAC keyring of the Secret module) | **all clusters**, before a crd-operator chart that supports `controller.secret` arrives — without it neither the controller nor crd-api starts. Each cluster has its own key: back it up, never commit or show it. See `README.md` |
 | `${REGISTRY_PULL_SECRET}` (`fluence-regcred` on stage and mainnet, `regcred` on testnet) | `fluence`, `storage` | `.dockerconfigjson` for `containers.cloudless.dev` (user `node-puller`) | crd-operator chart `OCIRepository crd-operator` (`secretRef`), the satellite pod (`nic-sync` sidecar), and the crd-operator workloads (patched onto their ServiceAccounts/Deployments by hand) | **all clusters** — cluster nodes carry no registry credentials, so every pull from `containers.cloudless.dev` needs this secret, under the same name in both namespaces. Without it the next chart bump silently never arrives (Flux keeps the old chart and reports nothing but a stale revision) and the satellite pod stays NotReady, which stops piraeus-operator from updating the node address. Applied by hand, not in Git; the name is whatever the cluster already had and is set in `REGISTRY_PULL_SECRET` |
 
 > `netbird-api-token` is a hand-seeded admin PAT for the per-cluster NetBird service user
@@ -232,6 +233,13 @@ annotations are gone.
    kubectl -n observability create secret generic fluence-mesh-intermediate \
      --from-file=ca.crt=<root-or-chain.crt> \
      --from-file=tls.crt=<intermediate.crt> --from-file=tls.key=<intermediate.key>
+
+   kubectl create namespace fluence
+   keyfile=$(mktemp)
+   head -c 32 /dev/urandom > "$keyfile"
+   kubectl -n fluence create secret generic crd-operator-keyring \
+     --from-file=k1="$keyfile"
+   rm -f "$keyfile"
 
    # stage only (testnet/mainnet use the OCI chart, no SSH secret):
    # kubectl -n fluence create secret generic lightmare-ssh-creds \

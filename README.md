@@ -72,6 +72,35 @@ kubectl create secret generic netbird-api-token \
 The `netbird-gate` Flux Kustomization health-gates the whole NetBird stack on this
 secret, so the rest of the cluster reconciles normally until it is present.
 
+### Secret: `crd-operator-keyring` (namespace: `fluence`)
+
+HMAC keyring of the crd-operator Secret module. It must exist **before** a crd-operator
+chart that supports `controller.secret` reaches the cluster: without it neither the
+controller nor crd-api starts.
+
+Each data key name is a key id (lowercase letters, digits and `-`, up to 32 characters),
+its value is the key: at least 32 random bytes. Every cluster has its own key; never
+commit it or show it. The command below does not print it:
+
+```bash
+keyfile=$(mktemp)
+head -c 32 /dev/urandom > "$keyfile"
+kubectl create secret generic crd-operator-keyring \
+  --namespace fluence \
+  --from-file=k1="$keyfile"
+rm -f "$keyfile"
+```
+
+Back the Secret up: once the key is lost, the digests already stored can no longer be
+checked. The keyring is read only at start, so a change to it takes effect at the next
+restart of the controller and crd-api.
+
+To rotate the key, add the new one under an id that sorts after the old one byte by byte:
+`k2` after `k1`, but not a date (digits sort before letters) and not `k10` after `k9`
+(`k10` sorts before `k2`). Restart the controller first, then crd-api. Remove the old id
+only after every Secret has been written again under the new one; a Secret still on the
+removed id is reported `UnknownDigestKey`.
+
 ## CVE dashboard
 
 The `CVE scan` workflow (daily and on demand) renders the `mainnet` and `testnet`

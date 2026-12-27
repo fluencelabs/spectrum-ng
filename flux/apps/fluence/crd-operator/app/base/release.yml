@@ -76,6 +76,13 @@ spec:
       images:
         # Clone image disks at Storage creation, not when the VM pod lands; needs allowRemoteVolumeAccess on lvm-thin-r1/r2 (graph `@cloudless/fluence`, node #4161).
         cloneBindImmediate: true
+      # The Secret module. The keyring Secret is seeded by hand on each cluster before this value
+      # reaches it (README, "Secret: `crd-operator-keyring`"): without it neither the controller nor
+      # crd-api starts.
+      secret:
+        enabled: true
+        keyring:
+          existingSecret: crd-operator-keyring
       persistence:
         enabled: true
         accessModes:

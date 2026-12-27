@@ -11,4 +11,7 @@ spec:
   secretRef:
     name: "${REGISTRY_PULL_SECRET}"
   ref:
+    # Before moving to a newer chart, check the preconditions on this cluster:
+    # the keyring Secret and KubeVirt with the `Plugins` gate. The chart version
+    # does not reveal them (graph `@cloudless/fluence`, node #8473).
     tag: 0.7.0
