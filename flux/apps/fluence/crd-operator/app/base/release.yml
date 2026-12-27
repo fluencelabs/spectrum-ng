@@ -106,6 +106,12 @@ spec:
       # images). Roll back: flag off first (graph `@cloudless/fluence`, node #7040).
       vmCreateDeadline:
         enabled: true
+      # Only the KubeVirt Plugin of the disk I/O limit sidecar; the sidecar itself
+      # (`ioLimitSidecar.enabled`) is a later change, once the Plugin is seen in the cluster. Needs
+      # KubeVirt 1.10+ with the `Plugins` feature gate (graph `@cloudless/fluence`, node #7715).
+      ioLimitSidecar:
+        plugin:
+          enabled: true
       serviceMonitor:
         enabled: true
       networkPolicy:
