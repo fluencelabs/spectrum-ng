@@ -182,7 +182,7 @@ spec:
 
             - groupVersionKind:
                 group: cloudless.dev
-                version: v1alpha1
+                version: v1alpha2
                 kind: SecurityGroup
               labelsFromPath:
                 name: [metadata, name]
