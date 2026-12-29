@@ -13,6 +13,10 @@ spec:
       config:
         # Requires a 9000-byte overlay. Roll back by setting "1400" explicitly (graph `@cloudless/fluence`, node #7711).
         LTM_CRD_CTRL__PRIVATE_NETWORK__MTU: "8900"
+        # Off here until every running VM port can bind its tier pair: a public port still on the group
+        # instance from before chart 0.8.0 needs a VM restart first and would lose all traffic (graph
+        # `@cloudless/fluence`, nodes #3232 and #8532).
+        LTM_CRD_CTRL__SECURITY_GROUPS__TIERING_ENABLED: "false"
       image:
         repository: "containers.cloudless.dev/release/crd-controller"
         tag: "0.13.0"
