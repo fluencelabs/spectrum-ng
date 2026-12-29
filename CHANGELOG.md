@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.69](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.68...v0.3.69) (2026-12-29)
+
+
+### Features
+
+* **fluence:** enable security group tiering ([#600](https://github.com/fluencelabs/spectrum-ng/issues/600)) ([65c2765](https://github.com/fluencelabs/spectrum-ng/commit/65c276585500122063c4ca0e1d576e4821124c39))
+* **fluence:** set mainnet workspace subnet MTU to 8900 ([#587](https://github.com/fluencelabs/spectrum-ng/issues/587)) ([6af4a05](https://github.com/fluencelabs/spectrum-ng/commit/6af4a05708f94c8e5ac8bc73008b43946d262d28))
+
 ## [0.3.68](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.67...v0.3.68) (2026-12-29)
 
 
