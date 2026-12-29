@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.68](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.67...v0.3.68) (2026-12-29)
+
+
+### Features
+
+* **crd-operator:** move testnet and mainnet to lightmare chart 0.8.0 ([#616](https://github.com/fluencelabs/spectrum-ng/issues/616)) ([4f74214](https://github.com/fluencelabs/spectrum-ng/commit/4f742144809aebb74889eea7a9ba2853c31ebb4a))
+
 ## [0.3.67](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.66...v0.3.67) (2026-12-27)
 
 
