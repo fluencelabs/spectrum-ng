@@ -93,9 +93,9 @@
       "prPriority": 10
     },
     {
-      "description": "Group lightmare components: the crd-* images and the crd-operator chart ship as one release, and the chart carries the CRDs (crds: CreateReplace), so an image bumped without its chart runs against the old schema",
+      "description": "Group lightmare components: the crd-* images, the io-limit-sidecar image and the crd-operator chart ship as one release, and the chart carries the CRDs (crds: CreateReplace), so an image bumped without its chart runs against the old schema",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["/^containers\\.cloudless\\.dev/release/crd-/"],
+      "matchPackageNames": ["/^containers\\.cloudless\\.dev/release/crd-/", "containers.cloudless.dev/release/io-limit-sidecar"],
       "groupName": "lightmare",
       "commitMessagePrefix": "fix(crd-operator):",
       "separateMajorMinor": false,
