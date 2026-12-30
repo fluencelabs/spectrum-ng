@@ -10,8 +10,10 @@ spec:
       type: vlogs
       interval: "30s"
       rules:
+        # The Kubernetes client logs each failed request at ERROR, retried or not. A reconcile failure
+        # that lasts two minutes is logged at ERROR by crd-controller itself.
         - alert: CrdControllerErrorLogs
-          expr: '_time:2m AND container:controller AND namespace:fluence AND level:ERROR | stats by (level) count(*) as hits | filter hits:>0'
+          expr: '_time:2m AND container:controller AND namespace:fluence AND level:ERROR AND NOT target:="kube_client::client"* | stats by (level) count(*) as hits | filter hits:>0'
           for: 0s
           annotations:
             summary: "crd-controller {{ $labels.level }} logs detected"
