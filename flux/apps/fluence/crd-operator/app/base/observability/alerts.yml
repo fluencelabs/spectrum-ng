@@ -166,6 +166,22 @@ spec:
             summary: "crd-admission VMI create fence is not protecting"
             description: "crd-admission {{ $labels.pod }} admitted {{ $value | printf \"%.0f\" }} VirtualMachineInstance CREATE(s) without the kubevirt.io/vm-generation annotation in the last 15m. KubeVirt stopped stamping it, so the fence lets every VMI through unchecked. Check the WARN logs of container admission-controller (namespace, VMI, VM) and the KubeVirt version."
 
+    - name: crd-admission.pod-binding-fence.alerts
+      rules:
+        # Needed wherever `admission.podBindingFence` is on (graph @cloudless/fluence, node #8540). Refusals
+        # of a deleted VM's pod are the fence at work and are not counted. Neither are bindings refused
+        # while crd-admission is down: then nothing counts.
+        - alert: CrdAdmissionPodBindingFenceReadErrors
+          expr: |
+            increase(crd_admission_pod_binding_fence_read_errors_total[15m]) > 0
+          for: 0s
+          labels:
+            team: devops
+            severity: warning
+          annotations:
+            summary: "crd-admission refuses to bind workspace pods to a node"
+            description: "crd-admission {{ $labels.pod }} refused {{ $value | printf \"%.0f\" }} pod binding(s) in the last 15m because it could not read the pod or its owners in time; retries of one pod count each time. While this lasts, workspace pods get no node: VMs do not start or migrate, disks are not hotplugged, Containers and CDI imports wait. The scheduler retries every 1-10 s, so a single failure heals by itself. The reason is in the ERROR logs of container admission-controller. Check the latency of kube-apiserver and the ClusterRole of crd-admission (get on pods, virtualmachineinstances and virtualmachines)."
+
     - name: crd-admission.io-limit-sidecar.alerts
       # The window is longer than virt-controller's longest retry backoff (1000 s), so the alert
       # does not resolve between two retries of the same VM.
