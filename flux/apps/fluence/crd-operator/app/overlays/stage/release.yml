@@ -13,6 +13,12 @@ spec:
       interval: 1m
       reconcileStrategy: Revision
   values:
+    admission:
+      # A deleted VM's pod gets no node. While crd-admission is down, no pod of a workspace namespace
+      # does either. Off before crd-admission goes back to an image without the fence (graph
+      # `@cloudless/fluence`, node #8526).
+      podBindingFence:
+        enabled: true
     controller:
       persistence:
         storageClassName: lvm-thin-r1
