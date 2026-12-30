@@ -22,6 +22,12 @@ spec:
         # crd-controller relies on the fence: a VM deletion does not wait out the 60 s grace. Never
         # change it together with `enabled`: on after the fence, off before it (same node).
         skipDeleteGrace: true
+    containers:
+      # The Kata RuntimeClass (flux/apps/kata, stage only; graph `@cloudless/fluence`, nodes #6974 and
+      # #6970). Empty: crd-admission refuses every Container create and start. Before crd-admission,
+      # crd-api or crd-controller goes back to an image without Containers: set it empty, wait until
+      # only new crd-admission pods are left, delete every Container and wait until none is listed.
+      runtimeClassName: kata
     controller:
       persistence:
         storageClassName: lvm-thin-r1
