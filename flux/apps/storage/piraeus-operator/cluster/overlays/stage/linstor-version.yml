@@ -1,8 +1,12 @@
 # LINSTOR ahead of the operator's default (piraeus-operator v2.12.1 ships 1.35.3), on stage only, to run
-# the e2e suites against it. The controller migrates its database on start: going back to 1.35.3 needs
-# the backup its run-migration container stores in a `linstor-backup-for-<pod>` Secret, not only the
-# old tag. The satellite's image is in internal-tls.yml: keep both on one version. Drop both once the
-# operator's default is 1.36.0 or newer.
+# the e2e suites against it (graph `@cloudless/fluence`, node #7144; the deletion deadlock of #8080 is
+# not fixed in 1.36.0).
+# The satellite's image is in internal-tls.yml. Change both together: LINSTOR refuses a satellite whose
+# version differs from the controller's, and no volume is created until they match.
+# The controller migrates its database on start, so the old tag alone does not bring 1.35.3 back: restore
+# the backup its run-migration container stores in a `linstor-backup-for-<pod>` Secret. Volumes and
+# snapshots created since are then unknown to LINSTOR, and their LVs stay on the node.
+# Drop both overrides once the operator's default is 1.36.0 or newer.
 apiVersion: piraeus.io/v1
 kind: LinstorCluster
 metadata:
