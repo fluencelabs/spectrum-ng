@@ -15,7 +15,7 @@ spec:
         LTM_CRD_CTRL__PRIVATE_NETWORK__MTU: "8900"
       image:
         repository: "containers.cloudless.dev/release/crd-controller"
-        tag: "0.13.2"
+        tag: "0.13.4"
       persistence:
         storageClassName: lvm-thin-r2
       # Golden DataVolumes of Images in the replicated class, so one node leaving autoplace does not
@@ -27,20 +27,20 @@ spec:
     api:
       image:
         repository: "containers.cloudless.dev/release/crd-api"
-        tag: "0.17.1"
+        tag: "0.17.2"
 
     admission:
       image:
         repository: "containers.cloudless.dev/release/crd-admission"
-        tag: "0.10.1"
+        tag: "0.10.3"
       ioLimitSidecar:
         image:
           repository: "containers.cloudless.dev/release/io-limit-sidecar"
-          tag: "0.1.1"
+          tag: "0.1.2"
 
     vmApi:
       image:
         repository: "containers.cloudless.dev/release/crd-vm-api"
-        tag: "0.3.14"
+        tag: "0.3.15"
       jwt:
         jwksUrl: "https://api.fluence.dev/v1/internal/.well_known/jwks.json"

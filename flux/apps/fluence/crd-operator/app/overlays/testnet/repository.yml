@@ -17,4 +17,4 @@ spec:
     # below this release (graph `@cloudless/fluence`, node #4083). The
     # per-cluster preconditions, the keyring Secret and KubeVirt with the
     # `Plugins` gate among them, are in node #8473.
-    tag: 0.9.1
+    tag: 0.9.3
