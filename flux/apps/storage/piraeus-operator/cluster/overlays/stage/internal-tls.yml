@@ -34,6 +34,16 @@ kind: LinstorSatelliteConfiguration
 metadata:
   name: internal-tls
 spec:
+  # Same version as the controller, see linstor-version.yml. It sits here, not in a configuration of its
+  # own, because this Kustomization does not prune: a dropped object would stay on the cluster.
+  podTemplate:
+    spec:
+      initContainers:
+        - name: setup-lvm-configuration
+          image: quay.io/piraeusdatastore/piraeus-server:v1.36.0
+      containers:
+        - name: linstor-satellite
+          image: quay.io/piraeusdatastore/piraeus-server:v1.36.0
   internalTLS:
     certManager:
       name: linstor-internal-ca

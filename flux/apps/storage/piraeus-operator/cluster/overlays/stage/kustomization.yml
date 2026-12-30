@@ -5,3 +5,4 @@ resources:
 - internal-tls.yml
 patches:
 - path: cluster-tls.yml
+- path: linstor-version.yml
