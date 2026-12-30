@@ -153,6 +153,22 @@ spec:
             summary: "Storage {{ $labels.name }} (workspace={{ $labels.workspace }}) is not ready"
             description: "cloudless.dev Storage {{ $labels.name }} has Ready condition {{ $labels.condition_status }} (reason: {{ $labels.condition_reason }}) for more than 5 minutes"
 
+    - name: crd-admission.availability.alerts
+      rules:
+        # Its webhooks are failurePolicy: Fail, so with no replica kube-apiserver itself refuses the
+        # requests and no crd-admission metric or log shows it. What the pod binding fence adds to an
+        # outage: graph @cloudless/fluence, node #8540.
+        - alert: CrdAdmissionUnavailable
+          expr: |
+            kube_deployment_status_replicas_available{job="kube-state-metrics", namespace="fluence", deployment="crd-operator-admission"} == 0
+          for: 5m
+          labels:
+            team: devops
+            severity: critical
+          annotations:
+            summary: "crd-admission is down: VMs do not start"
+            description: "Deployment crd-operator-admission has had no available replica for 5 minutes. Its webhooks fail closed: no VM starts or restarts, and users cannot create, change or delete VirtualMachines, Storages, Subnets, Images and SecurityGroups, or create and change Containers. Where the pod binding fence is on, no workspace pod gets a node, so VMs do not migrate either. Running VMs keep running. Check the pods and events of the deployment in namespace fluence."
+
     - name: crd-admission.vmi-create-fence.alerts
       rules:
         - alert: CrdAdmissionVmiCreateFenceUnannotated
