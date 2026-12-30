@@ -32,9 +32,8 @@ spec:
     admission:
       image:
         repository: "containers.cloudless.dev/release/crd-admission"
-        # 0.10.x finds a disk's holder by the label crd-api sets from 0.17.1 on, so it comes in a
-        # later rollout, once no pod of an older crd-api is left (graph `@cloudless/fluence`,
-        # node #8522).
+        # 0.10.x finds a disk's holder by the label crd-api sets from 0.17.1 on: a cluster gets it only
+        # once no pod of an older crd-api is left (graph `@cloudless/fluence`, node #8522).
         tag: "0.10.3"
       ioLimitSidecar:
         image:
