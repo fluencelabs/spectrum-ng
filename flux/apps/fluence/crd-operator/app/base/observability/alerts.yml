@@ -169,6 +169,22 @@ spec:
             summary: "crd-admission is down: VMs do not start"
             description: "Deployment crd-operator-admission has had no available replica for 5 minutes. Its webhooks fail closed: no VM starts or restarts, and users cannot create, change or delete VirtualMachines, Storages, Subnets, Images and SecurityGroups, or create and change Containers. Where the pod binding fence is on, no workspace pod gets a node, so VMs do not migrate either. Running VMs keep running. Check the pods and events of the deployment in namespace fluence."
 
+        # A replica can be available while kube-apiserver cannot call it (certificate, network, timeout).
+        # Only kube-apiserver counts that. The scrape goes through the kubernetes Service, so it reads one
+        # kube-apiserver at a time: a failure only the others see does not show, and a scrape that moves
+        # to another one can look like an increase. io-limit-sidecar is left out: its own 503s count as
+        # failed calls too, and CrdAdmissionReviewDeadlineRefusals covers them.
+        - alert: CrdAdmissionWebhookCallsFail
+          expr: |
+            sum by (name) (increase(apiserver_admission_webhook_rejection_count{name=~"(validate|vmi-create-fence|pod-binding-fence|vm-create-deadline)[.]cloudless[.]dev", error_type="calling_webhook_error"}[5m])) > 2
+          for: 2m
+          labels:
+            team: devops
+            severity: critical
+          annotations:
+            summary: "kube-apiserver cannot call crd-admission webhook {{ $labels.name }}"
+            description: "kube-apiserver refused {{ $value | printf \"%.0f\" }} request(s) in the last 5m because its call to webhook {{ $labels.name }} failed; the webhook fails closed. pod-binding-fence: no workspace pod gets a node, so VMs do not start or migrate. vmi-create-fence and vm-create-deadline: VMs do not start or are not created. validate: users cannot write cloudless.dev objects. Check the crd-operator-admission pods and Service in namespace fluence, the caBundle of its webhook configurations, its NetworkPolicy and the kube-apiserver logs."
+
     - name: crd-admission.vmi-create-fence.alerts
       rules:
         - alert: CrdAdmissionVmiCreateFenceUnannotated
