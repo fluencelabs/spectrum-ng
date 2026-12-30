@@ -170,11 +170,13 @@ spec:
             description: "Deployment crd-operator-admission has had no available replica for 5 minutes. Its webhooks fail closed: no VM starts or restarts, and users cannot create, change or delete VirtualMachines, Storages, Subnets, Images and SecurityGroups, or create and change Containers. Where the pod binding fence is on, no workspace pod gets a node, so VMs do not migrate either. Running VMs keep running. Check the pods and events of the deployment in namespace fluence."
 
         # A replica can be available while kube-apiserver cannot call it (certificate, network, timeout).
-        # Only kube-apiserver counts that, and the scrape goes through the kubernetes Service to one
-        # kube-apiserver: a failure that only the others see does not show here.
+        # Only kube-apiserver counts that. The scrape goes through the kubernetes Service, so it reads one
+        # kube-apiserver at a time: a failure only the others see does not show, and a scrape that moves
+        # to another one can look like an increase. io-limit-sidecar is left out: its own 503s count as
+        # failed calls too, and CrdAdmissionReviewDeadlineRefusals covers them.
         - alert: CrdAdmissionWebhookCallsFail
           expr: |
-            sum by (name) (increase(apiserver_admission_webhook_rejection_count{name=~".+[.]cloudless[.]dev", error_type="calling_webhook_error"}[5m])) > 0
+            sum by (name) (increase(apiserver_admission_webhook_rejection_count{name=~"(validate|vmi-create-fence|pod-binding-fence|vm-create-deadline)[.]cloudless[.]dev", error_type="calling_webhook_error"}[5m])) > 2
           for: 2m
           labels:
             team: devops
