@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.70](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.69...v0.3.70) (2026-12-30)
+
+
+### Features
+
+* **crd-operator:** alert when crd-admission has no replica ([#626](https://github.com/fluencelabs/spectrum-ng/issues/626)) ([6f980be](https://github.com/fluencelabs/spectrum-ng/commit/6f980be11477a58352795cf267211a6ab184e9d9))
+* **crd-operator:** alert when the pod binding fence cannot read ([#625](https://github.com/fluencelabs/spectrum-ng/issues/625)) ([5ab2e79](https://github.com/fluencelabs/spectrum-ng/commit/5ab2e79e590a44f7d2dfe38bf07473367b1c9b1a))
+* **crd-operator:** delete VMs without the settle grace on stage ([#623](https://github.com/fluencelabs/spectrum-ng/issues/623)) ([c3c3f2c](https://github.com/fluencelabs/spectrum-ng/commit/c3c3f2c9900bae5f9769823f776817c805a71f13))
+* **crd-operator:** enable the pod binding fence on stage ([#621](https://github.com/fluencelabs/spectrum-ng/issues/621)) ([7ba8df5](https://github.com/fluencelabs/spectrum-ng/commit/7ba8df5dc7f1b8d6c046df78f86da95ef3513528))
+* **linstor:** run LINSTOR 1.36.0 on stage ([#624](https://github.com/fluencelabs/spectrum-ng/issues/624)) ([feba421](https://github.com/fluencelabs/spectrum-ng/commit/feba421823608b55313963889d71ba14228717a6))
+
+
+### Bug Fixes
+
+* **crd-operator:** Update lightmare ([#617](https://github.com/fluencelabs/spectrum-ng/issues/617)) ([12621e4](https://github.com/fluencelabs/spectrum-ng/commit/12621e4a17b4d1089f03669eed5e8153ab3132c5))
+* Update ghcr.io/netbirdio/netbird Docker tag to v0.86.1 ([#615](https://github.com/fluencelabs/spectrum-ng/issues/615)) ([eae7df7](https://github.com/fluencelabs/spectrum-ng/commit/eae7df77b1cd41ce9e5dcfcf5a6b60c69e3acabe))
+
 ## [0.3.69](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.68...v0.3.69) (2026-12-29)
 
 
