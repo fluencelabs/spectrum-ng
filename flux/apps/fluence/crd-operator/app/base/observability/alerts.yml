@@ -168,8 +168,9 @@ spec:
 
     - name: crd-admission.pod-binding-fence.alerts
       rules:
-        # Counts only while `admission.podBindingFence` is on (graph @cloudless/fluence, node #8526).
-        # Refusals of a deleted VM's pod are the fence at work and are not counted here.
+        # Needed wherever `admission.podBindingFence` is on (graph @cloudless/fluence, node #8540). Refusals
+        # of a deleted VM's pod are the fence at work and are not counted. Neither are bindings refused
+        # while crd-admission is down: then nothing counts.
         - alert: CrdAdmissionPodBindingFenceReadErrors
           expr: |
             increase(crd_admission_pod_binding_fence_read_errors_total[15m]) > 0
