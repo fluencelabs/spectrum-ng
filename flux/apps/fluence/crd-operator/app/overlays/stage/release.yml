@@ -19,6 +19,9 @@ spec:
       # `@cloudless/fluence`, node #8526).
       podBindingFence:
         enabled: true
+        # crd-controller relies on the fence: a VM deletion does not wait out the 60 s grace. Never
+        # change it together with `enabled`: on after the fence, off before it (same node).
+        skipDeleteGrace: true
     controller:
       persistence:
         storageClassName: lvm-thin-r1
