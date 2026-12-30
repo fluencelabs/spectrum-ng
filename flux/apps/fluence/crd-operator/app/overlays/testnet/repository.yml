@@ -11,10 +11,10 @@ spec:
   secretRef:
     name: "${REGISTRY_PULL_SECRET}"
   ref:
-    # Chart 0.8.0 and its images move only together, in a downtime window with
-    # crd-controller, crd-api and crd-admission at 0 while the CRDs are
-    # switched; never by just moving the cluster's pin. There is no rollback
-    # below this release (graph `@cloudless/fluence`, node #4083). The
-    # per-cluster preconditions, the keyring Secret and KubeVirt with the
-    # `Plugins` gate among them, are in node #8473.
+    # A cluster still below chart 0.8.0 does not get here by moving its pin:
+    # that step needs a downtime window with crd-controller, crd-api and
+    # crd-admission at 0 while the CRDs are switched, and there is no rollback
+    # below 0.8.0 (graph `@cloudless/fluence`, node #4083). The per-cluster
+    # preconditions, the keyring Secret and KubeVirt with the `Plugins` gate
+    # among them, are in node #8473.
     tag: 0.9.3
