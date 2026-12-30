@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.71](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.70...v0.3.71) (2026-12-30)
+
+
+### Features
+
+* **crd-operator:** enable the pod binding fence on testnet ([#631](https://github.com/fluencelabs/spectrum-ng/issues/631)) ([a6a365b](https://github.com/fluencelabs/spectrum-ng/commit/a6a365b508dcbe2a36791d5f65f2363a7078cb5a))
+* **crd-operator:** run Lightmare Containers under Kata on stage ([#630](https://github.com/fluencelabs/spectrum-ng/issues/630)) ([ecd686b](https://github.com/fluencelabs/spectrum-ng/commit/ecd686b17cedb3c026b1324b4286957aff83ff46))
+
+
+### Bug Fixes
+
+* **crd-operator:** Update containers.cloudless.dev/release/crd-admission Docker tag to v0.10.3 ([#628](https://github.com/fluencelabs/spectrum-ng/issues/628)) ([a7bd268](https://github.com/fluencelabs/spectrum-ng/commit/a7bd26816ebb5124a5674dadc7109be209d318da))
+
 ## [0.3.70](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.69...v0.3.70) (2026-12-30)
 
 
