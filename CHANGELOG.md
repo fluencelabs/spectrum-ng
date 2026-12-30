@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.72](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.71...v0.3.72) (2026-12-30)
+
+
+### Features
+
+* **crd-operator:** alert when kube-apiserver cannot call crd-admission ([#634](https://github.com/fluencelabs/spectrum-ng/issues/634)) ([3e73e1b](https://github.com/fluencelabs/spectrum-ng/commit/3e73e1b11c24751b656edd56c736dc9337c16309))
+* **crd-operator:** delete VMs without the settle grace on testnet ([#633](https://github.com/fluencelabs/spectrum-ng/issues/633)) ([6692f15](https://github.com/fluencelabs/spectrum-ng/commit/6692f15d0abc9b90fa887c1d037d8917fc856d95))
+* **crd-operator:** enable the pod binding fence on mainnet ([#635](https://github.com/fluencelabs/spectrum-ng/issues/635)) ([32043fe](https://github.com/fluencelabs/spectrum-ng/commit/32043fe7bb32a2583f3fc9ac7684b6ad1563ec2d))
+
 ## [0.3.71](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.70...v0.3.71) (2026-12-30)
 
 
