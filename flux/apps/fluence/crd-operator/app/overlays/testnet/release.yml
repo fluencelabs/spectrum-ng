@@ -31,9 +31,9 @@ spec:
         repository: "containers.cloudless.dev/release/crd-admission"
         tag: "0.10.3"
       # A deleted VM's pod gets no node. While crd-admission is down, no pod of a workspace namespace
-      # does either. crd-controller relies on the fence: a VM deletion does not wait out the 60 s
-      # grace. Never change `skipDeleteGrace` together with `enabled`: on after the fence, off before
-      # it (graph `@cloudless/fluence`, node #8540).
+      # does either. With `skipDeleteGrace` crd-controller relies on the fence, and most VM deletions
+      # do not wait out the 60 s grace (graph `@cloudless/fluence`, node #8526). Never change it
+      # together with `enabled`: on after the fence, off before it (node #8540).
       podBindingFence:
         enabled: true
         skipDeleteGrace: true
