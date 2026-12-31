@@ -24,11 +24,26 @@ spec:
     # linstor-csi v1.13.3+ keeps a volume whose creation timed out and resumes
     # it on retry; v1.13.2, the default of piraeus-operator v2.12.1, deletes
     # it, so a clone backlog longer than the provisioner timeout never drains
-    # (graph `@cloudless/fluence`, node #7126). Drop this override once the
+    # (graph `@cloudless/fluence`, node #7126). Drop this entry once the
     # operator's default is v1.13.3 or newer.
+    #
+    # LINSTOR 1.36.0 keeps the balance task alive after a planning error (graph
+    # `@cloudless/fluence`, node #7144); the operator v2.12.1 ships 1.35.3.
+    # Controller and satellites change together: LINSTOR refuses a satellite of
+    # another version. The controller migrates its database on start, so the old
+    # tag alone does not bring 1.35.3 back: restore the backup its run-migration
+    # container stores in a `linstor-backup-for-<pod>` Secret. Volumes created
+    # since are then unknown to LINSTOR, and their LVs stay on the nodes. Drop
+    # both entries once the operator's default is 1.36.0 or newer.
     imageConfigOverride:
       - base: quay.io/piraeusdatastore
         components:
           linstor-csi:
             image: piraeus-csi
             tag: v1.13.4
+          linstor-controller:
+            image: piraeus-server
+            tag: v1.36.0
+          linstor-satellite:
+            image: piraeus-server
+            tag: v1.36.0
