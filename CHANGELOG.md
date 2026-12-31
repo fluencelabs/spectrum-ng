@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.76](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.75...v0.3.76) (2026-12-31)
+
+
+### Features
+
+* **kata:** raise the sandbox memory overhead to 768Mi on stage ([#646](https://github.com/fluencelabs/spectrum-ng/issues/646)) ([54a0611](https://github.com/fluencelabs/spectrum-ng/commit/54a0611aef11d30e0f9b4f9ceb8faf241b5e3185))
+
 ## [0.3.75](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.74...v0.3.75) (2026-12-31)
 
 
