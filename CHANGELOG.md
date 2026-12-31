@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.73](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.72...v0.3.73) (2026-12-31)
+
+
+### Features
+
+* **crd-operator:** delete VMs without the settle grace on mainnet ([#637](https://github.com/fluencelabs/spectrum-ng/issues/637)) ([0f0af9b](https://github.com/fluencelabs/spectrum-ng/commit/0f0af9bb2a19bfdcee1fe84b6f9bf9350194ee1e))
+
 ## [0.3.72](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.71...v0.3.72) (2026-12-30)
 
 
