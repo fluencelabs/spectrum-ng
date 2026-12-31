@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.74](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.73...v0.3.74) (2026-12-31)
+
+
+### Features
+
+* **kata:** lower the sandbox memory overhead to 576Mi on stage ([#640](https://github.com/fluencelabs/spectrum-ng/issues/640)) ([e36d1c2](https://github.com/fluencelabs/spectrum-ng/commit/e36d1c237ae46d9cfb2d061a3c04b53ec0a9ac62))
+* **linstor:** run LINSTOR 1.36.0 on every cluster ([#643](https://github.com/fluencelabs/spectrum-ng/issues/643)) ([791321d](https://github.com/fluencelabs/spectrum-ng/commit/791321da4bb089ec82bae50af37253eaa1f32fa6))
+
 ## [0.3.73](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.72...v0.3.73) (2026-12-31)
 
 
