@@ -5,8 +5,11 @@ metadata:
 handler: kata
 # No `scheduling`: placing pods on Kata nodes is left to the workload.
 overhead:
-  # Covers the guest's default_memory of 2048 MiB plus margin
-  # (graph `@cloudless/fluence`, node #6970); sizing is pending (node #6986).
+  # Covers the guest's default_memory of 512 MiB plus margin, measured in graph
+  # `@cloudless/fluence`, node #6986. The 512 comes from the node's Kata config (node #7001), not
+  # from this repo: on a node with the extension's stock config (2048 MiB) the guest gets
+  # OOM-killed at this value, so check the guest on every new Kata node, on stage too. Measured
+  # with container limits up to 4Gi only; the sandbox's own use grows with the limit.
   podFixed:
     cpu: 250m
-    memory: 2304Mi
+    memory: 576Mi
