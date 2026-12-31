@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.75](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.74...v0.3.75) (2026-12-31)
+
+
+### Bug Fixes
+
+* Update ghcr.io/controlplaneio-fluxcd/charts/flux-operator Docker tag to v0.66.0 ([#627](https://github.com/fluencelabs/spectrum-ng/issues/627)) ([b64be5a](https://github.com/fluencelabs/spectrum-ng/commit/b64be5ab50cb5cca5620defbc009c4dca6f979b2))
+
 ## [0.3.74](https://github.com/fluencelabs/spectrum-ng/compare/v0.3.73...v0.3.74) (2026-12-31)
 
 
